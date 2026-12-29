@@ -339,8 +339,8 @@ export class Player {
         if (left.m.parent !== V.rig) V.rig.add(left.m);
         if (right.m.parent !== V.rig) V.rig.add(right.m);
         // Slightly enlarge the real arm meshes for the close-up glasses interaction.
-        left.m.scale.setScalar(1.2);
-        right.m.scale.setScalar(1.2);
+        left.m.scale.setScalar(1.5);
+        right.m.scale.setScalar(1.5);
         const lx = lerp(-0.43, -0.205, reach), rx = lerp(0.43, 0.205, reach);
         const y = lerp(-0.78, 0.005, reach);
         const z = lerp(-0.5, -0.64, reach);

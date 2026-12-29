@@ -338,6 +338,9 @@ export class Player {
         const left = V.arms.l, right = V.arms.r;
         if (left.m.parent !== V.rig) V.rig.add(left.m);
         if (right.m.parent !== V.rig) V.rig.add(right.m);
+        // Slightly enlarge the real arm meshes for the close-up glasses interaction.
+        left.m.scale.setScalar(1.2);
+        right.m.scale.setScalar(1.2);
         const lx = lerp(-0.43, -0.205, reach), rx = lerp(0.43, 0.205, reach);
         const y = lerp(-0.78, 0.005, reach);
         const z = lerp(-0.5, -0.64, reach);
@@ -349,7 +352,7 @@ export class Player {
       return;
     }
     // Return the real arm meshes to the weapon rig after the glasses are seated.
-    if (V.arms) { V.gun.add(V.arms.r.m, V.arms.l.m); this.glassesT = 0; }
+    if (V.arms) { V.gun.add(V.arms.r.m, V.arms.l.m); V.arms.r.m.scale.setScalar(1); V.arms.l.m.scale.setScalar(1); this.glassesT = 0; }
     if (w.melee) { this.viewKnife(dt, ph, bob, t); return; } const wi = this.slot.w; V.dress(wi, this.slot.t, this.low || this.raise <= 0, this.mode); this.modeT = Math.max(0, (this.modeT || 0) - dt); const G = V.E, m = G.m, b = this.busy, pistol = !!w.pistol, S0 = V.aim(w, dt);
     V.lx = damp(V.lx, 0, 11, dt); V.ly = damp(V.ly, 0, 11, dt); const n2 = Math.max(1, Math.ceil(dt / 0.008)), h = dt / n2; for (let q = 0; q < n2; q++) { V.kv += (-V.kk * 420 || 0) * h; V.kv *= Math.exp(-26 * h); V.kk = (V.kk || 0) + V.kv * h; } V.ksv = (V.ksv || 0) * Math.exp(-20 * dt) - (V.ks || 0) * 260 * dt; V.ks = clamp((V.ks || 0) + V.ksv * dt, -0.06, 0.06); V.kz = damp(V.kz, 0, 15, dt); V.kr = damp(V.kr, 0, 12, dt); V.spr = damp(V.spr || 0, a.sprint && this.moveSpd > 3 && !b ? 1 : 0, 10, dt); const on = this.doing(dt), acts = V.acts; V.lo = damp(V.lo || 0, V.arms ? (on && acts.lowers(on, this.actK) ? 1 : 0) : b && b.kind !== 'reload' ? 1 : 0, 13, dt);
     const rz = smooth(0, 1, this.raise), hip = pistol ? [0.09, -0.125, -0.5] : w.rocket ? [0.13, -0.16, -0.26] : [0.136, -0.134, -0.385], cR = Math.cos(S0[3]), sR = Math.sin(S0[3]), ax = S0[0] * sR - S0[2] * cR, ay = -S0[0] * cR - S0[2] * sR, az = -S0[4] - S0[1]; const k1 = 1 - ads; if (m.hip) for (let k = 0; k < 3; k++) hip[k] += m.hip[k];

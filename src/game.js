@@ -20,7 +20,7 @@ import { Weather, WIND } from './weather.js';
 import { speedAt, power, roundOf } from './ballistics.js';
 import { Stage } from './stage.js';
 import { kitView } from './bench.js';
-import { statsFor, savedAtt, randomAtt, randomLook, fixAtt, fixLook } from './kit.js';
+import { statsFor, savedAtt, randomAtt, randomLook, fixAtt, fixLook, attOf } from './kit.js';
 import { CAP, EACH, START, FLOOR, SPILL, PRICE, PAY, ISSUE, WOUNDS, SHOCK, kitFor, bleedRate, shopAt, ware, money } from './economy.js';
 
 /** Harm that opens no wound: a knock, or something the body does to itself. */
@@ -314,7 +314,11 @@ export class Game {
     const P = this.player, m = this.me, beam = this.laserBeam, glow = this.laserGlow;
     this.dot.visible = this.dot2.visible = false;
     beam.visible = glow.visible = false;
-    if (!m || !m.alive || !P.inv || !P.wep.laser || P.scoped || m.veh >= 0 || m.sprint || P.busy || P.raise < 1) return;
+    if (!m || !m.alive || !P.inv) return;
+    // Read the selected Side rail slot directly, so the beam does not depend on
+    // the derived weapon-stat object being refreshed during a loadout change.
+    const laserMode = attOf(P.slot.t)[4];
+    if (!laserMode) return;
     _v.set(0, 0, -1).applyQuaternion(P.aimQ);
     const c = cam.position, W = this.world;
     let t = W.ray(c.x, c.y, c.z, _v.x, _v.y, _v.z, 90) ? W.hit.t : 90;
@@ -324,7 +328,7 @@ export class Game {
     }
     const start = 0.28, end = Math.max(start + 0.05, Math.min(90, t) * 0.985), length = end - start;
     const mid = _d.position.copy(c).addScaledVector(_v, start + length * 0.5);
-    const color = P.wep.laser === 2 ? 0x20ff55 : 0xff2020;
+    const color = laserMode === 2 ? 0x20ff55 : 0xff2020;
     for (const part of [beam, glow]) {
       part.position.copy(mid);
       part.quaternion.setFromUnitVectors(_up, _v);

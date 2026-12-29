@@ -47,9 +47,10 @@ export class Game {
     await progress(0.8, 'Issuing kit'); this.fx = new Fx(this.scene, this.terrain); await progress(0.82, 'Issuing kit'); this.soldiers = new Soldiers(this.scene, this.terrain); this.combat = new Combat(this); await progress(0.86, 'Fuelling vehicles'); this.fleet = new Fleet(this); this.fleet.reset(); await progress(0.9, 'Issuing weapons'); this.weather = new Weather(); this.wet = 0; this.strike = null; this.weather.onChange = (k, was) => { if (this.state === 'play') this.ui.toast(this.forecast(k, was)); }; this.weather.onStrike = (far, az, bs) => { this.strike = { t: 0, far, az, bs }; this.audio.thunder(far); };
     this.player = new Player(this, this.input, this.s); { const V = this.player.vm, first = [this.s.primary, this.s.side, KNIFE]; V.use(this.gfx, this.tierName === 'high' ? 6 : 3); for (const w of first) V.want(w); await progress(0.91, 'Issuing weapons'); await Promise.race([Promise.all([V.armed, ...first.map((w) => V.real.get(w)?.done), lightGuns().then((l) => this.soldiers.adopt(l)), openPeople().then((p) => this.soldiers.dress(p, this.gfx)).catch((e) => console.info('[taskforce] people not loaded:', e.message))]), new Promise((r) => setTimeout(r, 2500))]); for (const w of first) if (V.real.get(w)?.state !== 'ready') V.arm(w); } await progress(0.93, 'Issuing weapons'); this.stage = new Stage(this);
     { const p = new Parts(); p.ball(0.012, 0, 0, 0, [0.7, 0.008, 0.005], 7, { n: 8, k: 6 }); this.dot = new THREE.Mesh(p.build(), gearMat()); this.dot.frustumCulled = false; this.dot.visible = false; this.scene.add(this.dot); const q = new Parts(); q.ball(0.012, 0, 0, 0, [0.02, 0.62, 0.05], 7, { n: 8, k: 6 }); this.dot2 = new THREE.Mesh(q.build(), gearMat()); this.dot2.frustumCulled = false; this.dot2.visible = false; this.scene.add(this.dot2); }
-    // A thin emissive core and a softer halo make the equipped laser read as a beam, not just a projected dot.
-    this.laserBeam = new THREE.Mesh(new THREE.CylinderGeometry(0.0028, 0.0028, 1, 8, 1, true), new THREE.MeshBasicMaterial({ color: 0xff1717, transparent: true, opacity: 0.96, depthWrite: false }));
-    this.laserGlow = new THREE.Mesh(new THREE.CylinderGeometry(0.009, 0.009, 1, 8, 1, true), new THREE.MeshBasicMaterial({ color: 0xff1717, transparent: true, opacity: 0.2, depthWrite: false, blending: THREE.AdditiveBlending }));
+    // Use the game's own material path so the beam is rendered by both supported renderers.
+    // Start just in front of the camera to keep the near plane from clipping the whole beam.
+    this.laserBeam = new THREE.Mesh(new THREE.CylinderGeometry(0.009, 0.009, 1, 8, 1, true), gearMat());
+    this.laserGlow = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 1, 8, 1, true), gearMat());
     for (const beam of [this.laserBeam, this.laserGlow]) { beam.visible = false; beam.frustumCulled = false; this.scene.add(beam); } this.buildLoot(); this.fx.scale = this.tier.fx;
     await progress(0.95, 'Checking sight lines'); await this.gfx.prep?.(this, this.menuCam); await progress(0.98, 'Checking sight lines'); this.warm(); await progress(1, 'Ready');
   }
@@ -322,12 +323,13 @@ export class Game {
       const s = hitActor(a, c.x, c.y, c.z, _v.x, _v.y, _v.z, t || 90);
       if (s >= 0) t = s;
     }
-    const end = Math.max(0.05, Math.min(90, t) * 0.985), mid = _d.position.copy(c).addScaledVector(_v, end * 0.5);
+    const start = 0.28, end = Math.max(start + 0.05, Math.min(90, t) * 0.985), length = end - start;
+    const mid = _d.position.copy(c).addScaledVector(_v, start + length * 0.5);
     const color = P.wep.laser === 2 ? 0x20ff55 : 0xff2020;
     for (const part of [beam, glow]) {
       part.position.copy(mid);
       part.quaternion.setFromUnitVectors(_up, _v);
-      part.scale.set(1, end, 1);
+      part.scale.set(1, length, 1);
       part.material.color.setHex(color);
       part.visible = true;
     }

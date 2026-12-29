@@ -199,3 +199,6 @@ tr.me td{background:rgba(255,255,255,.1);font-weight:600}tr.me td:first-child{bo
 #hud.down :is(#vit,#wep,#tst,#ban,#mks,#x,#pr,#veh,#obj){visibility:hidden}
 #hud:is(.tab,.mp) :is(#top,#obj,#kf,#vit,#wep,#veh,#ord,#shop,#mks,#ban,#tst,#pr,#x,#dead,#act,#bore,#pts){visibility:hidden}
 @media (prefers-reduced-motion:reduce){.sec.hot{animation:none;background:rgba(255,255,255,.35)}.scr.new .in{animation:none}}
+
+/* Team Deathmatch uses the same compact score bar without sector indicators. */
+#hud.tdm #secs,#hud.tdm #hotl{display:none}

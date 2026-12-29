@@ -33,7 +33,7 @@ const KEYSETS = [['Moving', 'fwd back left right sprint jump crouch prone leanL 
 
 export class UI {
   constructor(settings, save) {
-    this.s = settings; this.save = save; this.modal = false; this.wantSpawn = 'base'; this.scr = null; this.last = {}; this.pings = []; this.vig = 0; this.sup = 0; this.hmT = 0; this.ptT = 0; this.ptS = 0; this.banT = 0; this.tipT = 0; this.dm = []; this.g = null; this.scene = 'door'; this.softAt = 0;
+    this.s = settings; this.save = save; this.modal = false; this.wantSpawn = 'base'; this.scr = null; this.last = {}; this.pings = []; this.vig = 0; this.sup = 0; this.hmT = 0; this.ptT = 0; this.ptS = 0; this.banT = 0; this.tipT = 0; this.dm = []; this.g = null; this.scene = 'door'; this.softAt = 0; this.glassesIntroShown = false;
     $('#ui').innerHTML = `<div id="hud" hidden>
       <div id="sup"></div><div id="vig"></div><div id="scope" hidden>${[1, 2, 3, 4, 5].map((k) => `<b style="--k:${k}"></b>`).join('')}${[-3, -2, -1, 1, 2, 3].map((k) => `<s style="--k:${k}"></s>`).join('')}<u></u></div><div id="mks"></div>
       <div id="top"><canvas id="comp" width="680" height="56"></canvas><div id="score" class="pn"><span class="a">0</span><div id="secs">${LET.map((l) => `<div class="sec"><i></i><b>${l}</b></div>`).join('')}</div><span class="b">0</span></div><div id="tl" class="sh"><span class="t">0:00</span><span id="hotl"></span></div></div>
@@ -65,7 +65,41 @@ export class UI {
   move(d) { if (this.scr === 'kit') { kitMove(this, 0, d); return; } const l = [...this.screens.querySelectorAll('button,input,select')].filter((q) => !q.disabled && q.offsetParent); if (!l.length) return; const i = l.indexOf(document.activeElement); l[i < 0 ? 0 : (i + d + l.length) % l.length].focus(); this.tickS(); }
   /** One layout for every screen: a heading, a body that scrolls when it must, and a row of buttons that never moves. side: a panel of its own at the right. */
   show(html, o = {}) { this.screens.innerHTML = html ? `<div class="scr ${this.scr === (o.id || 'x') ? '' : 'new '}${o.solid ? 'solid ' : ''}${o.preview ? 'pv' : ''} ${o.cls || ''}"><div class="in">${o.title ? `<h1>${o.title}</h1>` : ''}<div class="body">${html}</div>${o.foot ? `<div class="row foot">${o.foot}</div>` : ''}</div>${o.side ? `<div class="side">${o.side}</div>` : ''}</div>` : ''; if (html) this.scene = o.scene || 'door'; this.scr = html ? o.id || 'x' : null; this.back = o.back || null; this.modal = !!html; this.preview = html && o.preview ? o.preview : null; this.hud.classList.toggle('off', !!html); for (const b of this.screens.querySelectorAll('[data-a]')) b.onclick = () => { this.g.audio.ui2('ui', 0.6); o.on?.[b.dataset.a]?.(b); }; for (const b of this.screens.querySelectorAll('[data-t]')) b.onclick = () => { this.g.audio.ui2('ui', 0.5); o.page(b.dataset.t); }; if (html) { const f = this.screens.querySelector('[data-f]:enabled') || this.screens.querySelector('button:enabled'); f?.focus({ preventScroll: true }); this.lit(f); } }
+  /** First boot: show the player's gloved hands physically lifting and seating the AR glasses. */
+  glassesIntro(err) {
+    this.hud.hidden = true;
+    this.hud.classList.add('off');
+    this.scr = 'glasses-intro'; this.modal = true;
+    this.screens.innerHTML = `<div class="ar-intro" role="dialog" aria-label="Putting on augmented reality glasses">
+      <div class="ar-intro-noise"></div>
+      <div class="ar-intro-copy"><span>TASKFORCE / PERSONAL OPTICS</span><b>FIELD DISPLAY</b><small>Putting on wearable interface</small></div>
+      <div class="ar-glasses-wrap" aria-hidden="true">
+        <div class="ar-glasses">
+          <i class="ar-arm left"></i><i class="ar-arm right"></i>
+          <div class="ar-lens left"><span class="ar-lens-ui"><b>LINK</b><i></i><em>----</em></span></div>
+          <div class="ar-bridge"></div>
+          <div class="ar-lens right"><span class="ar-lens-ui"><b>HUD</b><i></i><em>----</em></span></div>
+        </div>
+      </div>
+      <div class="ar-hand ar-hand-left" aria-hidden="true"><i></i></div>
+      <div class="ar-hand ar-hand-right" aria-hidden="true"><i></i></div>
+      <div class="ar-scanline"></div>
+      <div class="ar-status"><i></i><span>OPTICS INITIALIZING</span><b>---</b></div>
+      <button class="ar-skip" type="button">SKIP INTRO <kbd>ENTER</kbd></button>
+    </div>`;
+    let finished = false;
+    const finish = () => {
+      if (finished) return;
+      finished = true;
+      this.showMenu(err);
+    };
+    this.screens.querySelector('.ar-skip').onclick = finish;
+    this.screens.onkeydown = (e) => { if (e.code === 'Enter' || e.code === 'Space') { e.preventDefault(); finish(); } };
+    this.screens.querySelector('.ar-skip').focus({ preventScroll: true });
+    setTimeout(finish, 5200);
+  }
   showMenu(err) {
+    if (!this.glassesIntroShown) { this.glassesIntroShown = true; this.glassesIntro(err); return; }
     const it = (a, n, h, x = '') => `<button data-a="${a}" data-h="${h}" ${x}>${n}</button>`, me = () => this.showMenu(); this.hud.hidden = true;
     this.show(`<div class="logo">Taskforce</div><p class="tag">Five against five, with a militia in the way</p><p class="err" role="alert">${err ? esc(err) : ''}</p><div class="menu">${it('solo', 'Play solo', 'You and four squadmates against RAVEN and the militia', 'data-f')}${this.relay ? it('online', 'Play online', 'Up to ten players, bots fill the empty seats') : ''}${it('kit', 'Loadout', 'Choose your guns and what is fitted to them')}${it('char', 'Character', 'Uniform, headgear and gear')}${it('how', 'Field manual', 'How to win, and every key')}${it('settings', 'Settings', 'Graphics, sound, mouse and keys')}${it('who', 'Credits', 'The artists whose models are in the game')}${it('full', 'Fullscreen', 'Fill the screen, or go back to the window')}</div><p class="hint" aria-live="polite"></p>`, { id: 'menu', cls: 'main', on: { kit: () => this.kit(me), char: () => this.character(me), solo: () => this.setup(false), online: () => this.online(), settings: () => this.settings(me), how: () => this.manual(me), who: () => this.credits(me), full: () => this.fullscreen?.() } });
   }

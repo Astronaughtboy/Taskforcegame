@@ -328,12 +328,13 @@ export class Player {
       V.flash.visible = false;
       for (const m of [V.hr, V.hl, V.hlp, V.sr, V.sl]) m.visible = false;
       if (V.arms) {
-        this.glassesT = Math.min(1, (this.glassesT || 0) + dt / 3.7);
+        // Reach immediately, hold the outer temples while the optics power on, then lower.
+        this.glassesT = Math.min(1, (this.glassesT || 0) + dt / 2.8);
         const k = this.glassesT;
-        const reach = smooth(0.08, 0.48, k) * (1 - smooth(0.78, 0.98, k));
-        const hold = smooth(0.38, 0.5, k) * (1 - smooth(0.72, 0.88, k));
-        const poseL = lie([0, 0, 1], [0, 1, 0], true);
-        const poseR = lie([0, 0, 1], [0, 1, 0], false);
+        const reach = smooth(0, 0.22, k) * (1 - smooth(0.70, 0.90, k));
+        // Palm normals face away from the camera toward the glasses, not back at the player.
+        const poseL = lie([-0.12, 0, -1], [0, 1, 0], true);
+        const poseR = lie([0.12, 0, -1], [0, 1, 0], false);
         const left = V.arms.l, right = V.arms.r;
         if (left.m.parent !== V.rig) V.rig.add(left.m);
         if (right.m.parent !== V.rig) V.rig.add(right.m);
@@ -344,7 +345,6 @@ export class Player {
         V.arms.put(left, left.a, poseL, new THREE.Vector3(lx, y, z), new THREE.Vector3(-0.18, -0.92, 0.12));
         V.arms.put(right, right.a, poseR, new THREE.Vector3(rx, y, z), new THREE.Vector3(0.18, -0.92, 0.12));
         V.arms.show(true, true);
-        void hold;
       } else V.scene.visible = false;
       return;
     }

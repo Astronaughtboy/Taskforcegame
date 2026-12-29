@@ -106,7 +106,7 @@ export class UI {
     // Start only after the standalone overlay is attached to the document.
     void overlay.offsetWidth;
     requestAnimationFrame(() => requestAnimationFrame(() => overlay.classList.add('playing')));
-    setTimeout(finish, 5200);
+    setTimeout(finish, 3900);
   }
   showMenu(err) {
     const it = (a, n, h, x = '') => `<button data-a="${a}" data-h="${h}" ${x}>${n}</button>`, me = () => this.showMenu(); this.hud.hidden = true;
@@ -180,7 +180,7 @@ export class UI {
     this.el.dead.hidden = true; this.vig = 0; this.last.dead = null;
     if (!this.glassesIntroShown) {
       this.glassesIntroShown = true;
-      this.glassesIntro();
+      this.glassesIntro(() => { this.g.player.spawnIntro = false; this.g.player.raise = 0; });
     } else {
       this.hud.hidden = false; this.hud.classList.remove('off');
     }

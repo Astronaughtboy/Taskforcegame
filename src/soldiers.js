@@ -38,26 +38,18 @@ function soldierGeo() {
   p.ball(0.03, 0, 0.038, -0.066, [0.98, 0.95, 0.94], M.SKIN, { bone: HEA, sx: 1.25, sy: 0.75, sz: 0.8, n: 9, k: 6 }); p.box(0.04, 0.0055, 0.012, 0, 0.0655, -0.0875, [0.55, 0.38, 0.36], M.SKIN, { bone: HEA, b: 0.002 }); p.box(0.034, 0.009, 0.014, 0, 0.0595, -0.085, [0.86, 0.7, 0.68], M.SKIN, { bone: HEA, b: 0.004 });
   p.lathe([[-0.06, 0.062], [-0.03, 0.058], [0.0, 0.056], [0.05, 0.06]], SKIN, M.SKIN, { bone: HEA, sz: 1.08, n: 10, z: 0.012 }); p.lathe([[-0.05, 0.068], [-0.03, 0.067], [0.0, 0.074], [0.04, 0.084], [0.085, 0.0905], [0.1, 0.082]], WB2, C, { bone: mk, sx: 0.9, sz: 1.1, n: 12, z: -0.005 }); p.box(0.03, 0.03, 0.024, 0, 0.088, -0.096, WB2, C, { bone: mk, b: 0.011 });
   p.ball(0.098, 0, 0.12, 0.014, HR, G, { bone: on(HEA, PV.HAIR), sx: 0.83, sy: 1.0, n: 10, k: 7 }); p.lathe([[0.02, 0.05], [0.03, 0.076], [0.06, 0.084], [0.09, 0.0835], [0.105, 0.074]], HR, G, { bone: on(HEA, PV.BEARD), sx: 0.88, sz: 1.1, n: 12, z: -0.003 }); p.box(0.058, 0.012, 0.014, 0, 0.077, -0.091, HR, G, { bone: on(HEA, PV.BEARD), b: 0.005 });
-  // Goggles – more realistic ballistic eye pro: curved dual lenses, frame, nose bridge, foam, strap
-  // Main frame (slightly curved wrap)
+  // Goggles – realistic ballistic eye pro: dual lenses, frame, nose bridge, foam, strap
   p.box(0.152, 0.048, 0.042, 0, 0.140, -0.078, BLK, Y, { bone: gg, b: 0.012 });
-  // Left and right lens (dark polycarbonate, slightly recessed)
   for (const s of [-1, 1]) {
     p.box(0.058, 0.036, 0.012, s * 0.036, 0.140, -0.098, [0.04, 0.035, 0.025], M.LENS, { bone: gg, b: 0.004 });
-    // subtle outer rim highlight
     p.box(0.062, 0.040, 0.004, s * 0.036, 0.140, -0.092, [0.08, 0.08, 0.08], Y, { bone: gg, b: 0.002 });
   }
-  // Nose bridge
   p.box(0.028, 0.022, 0.018, 0, 0.128, -0.092, BLK, Y, { bone: gg, b: 0.006 });
-  // Soft foam padding against the face
   p.box(0.148, 0.018, 0.022, 0, 0.132, -0.062, [0.18, 0.16, 0.14], G, { bone: gg, b: 0.008 });
-  // Temple arms / strap anchors
   for (const s of [-1, 1]) {
     p.box(0.012, 0.018, 0.055, s * 0.078, 0.140, -0.040, BLK, Y, { bone: gg, b: 0.004, ry: s * 0.15 });
   }
-  // Elastic strap around the back of the head
   p.box(0.175, 0.014, 0.155, 0, 0.142, 0.010, BLK, G, { bone: gg, b: 0.005 });
-  // small adjustment buckle on the strap
   p.box(0.022, 0.018, 0.012, 0.055, 0.142, 0.070, [0.12, 0.12, 0.12], Y, { bone: gg, b: 0.003 });
   p.lathe([[-0.06, 0.098], [-0.035, 0.115], [0.0, 0.108], [0.015, 0.112], [0.045, 0.095], [0.062, 0.084]], [0.34, 0.29, 0.2], G, { bone: sh, sz: 1.06, n: 12, z: -0.004 }); p.box(0.09, 0.07, 0.034, 0.02, -0.045, -0.105, [0.3, 0.255, 0.175], G, { bone: sh, b: 0.014, rz: 0.4 });
   p.ball(0.13, 0, 0.158, 0.012, CAM, C, { bone: hm, sx: 0.9, sy: 0.94, sz: 1.09, th: 1.66, n: 14, k: 8 }); p.lathe([[0.143, 0.118], [0.146, 0.1235], [0.158, 0.1235], [0.161, 0.116]], BLK, G, { bone: hm, sx: 0.96, sz: 1.16, z: 0.012, n: 14 });
@@ -103,28 +95,15 @@ const POSE = [null,
   (t, k) => { const q = Math.sin(t * 6.4), y = -0.62 * k; at3(RT, 0.17, y + q * 0.09, -0.44); at3(LT3, -0.17, y - q * 0.09, -0.44); return 2; }, // stacking and patting down
   (t, k) => { const q = Math.sin(t * 9) * 0.045, y = -0.6 * k; at3(RT, 0.06, y + q, -0.43); at3(LT3, -0.05, y + q + 0.02, -0.45); return 2; },
   (t, k) => { at3(RT, 0.15, -0.1, -0.52); return 1; }, // reach out, or point
+  // put on goggles: both hands rise to the face, seat the glasses, then drop
+  (t, k) => {
+    const u = ease(0, 0.35, t);
+    const hold = ease(0.35, 0.7, t);
+    const down = ease(0.7, 1.0, t);
+    const y = lerp(-0.28, 0.12, u) - down * 0.38;
+    const z = lerp(-0.32, -0.18, u) - down * 0.12;
+    at3(RT,  0.11 - hold * 0.04, y, z);
+    at3(LT3, -0.11 + hold * 0.04, y - 0.01, z + 0.01);
+    return 2;
+  },
 ];
-function setBone(b, ox, oy, oz, ux, uy, uz, fx, fy, fz) { // u = bone's +Y, f = rough forward (-Z)
-  let d = fx * ux + fy * uy + fz * uz; let zx = -(fx - ux * d), zy = -(fy - uy * d), zz = -(fz - uz * d), l = Math.hypot(zx, zy, zz); if (l < 1e-4) { zx = 1; zy = 0; zz = 0; l = 1; } zx /= l; zy /= l; zz /= l;
-  const xx = uy * zz - uz * zy, xy = uz * zx - ux * zz, xz = ux * zy - uy * zx, o = b * 12;
-  B[o] = xx; B[o + 1] = ux; B[o + 2] = zx; B[o + 3] = ox; B[o + 4] = xy; B[o + 5] = uy; B[o + 6] = zy; B[o + 7] = oy; B[o + 8] = xz; B[o + 9] = uz; B[o + 10] = zz; B[o + 11] = oz;
-}
-const J = new Float32Array(3), E = new Float32Array(3), Q = new Float32Array(3), K = new Float32Array(12);
-function ik(ax, ay, az, tx, ty, tz, l1, l2, px, py, pz) { // joint into J, reached end into E
-  let dx = tx - ax, dy = ty - ay, dz = tz - az, d = Math.hypot(dx, dy, dz) || 1e-4; dx /= d; dy /= d; dz /= d; const m = (l1 + l2) * 0.998; if (d > m) d = m; if (d < Math.abs(l1 - l2) + 0.02) d = Math.abs(l1 - l2) + 0.02;
-  const a = (l1 * l1 - l2 * l2 + d * d) / (2 * d), h = Math.sqrt(Math.max(l1 * l1 - a * a, 0)), k = px * dx + py * dy + pz * dz; let qx = px - dx * k, qy = py - dy * k, qz = pz - dz * k; const l = Math.hypot(qx, qy, qz) || 1; qx /= l; qy /= l; qz /= l; Q[0] = qx; Q[1] = qy; Q[2] = qz;
-  J[0] = ax + dx * a + qx * h; J[1] = ay + dy * a + qy * h; J[2] = az + dz * a + qz * h; E[0] = ax + dx * d; E[1] = ay + dy * d; E[2] = az + dz * d;
-}
-const limb = (b1, b2, ax, ay, az, l1, l2, fx, fy, fz) => { setBone(b1, ax, ay, az, (ax - J[0]) / l1, (ay - J[1]) / l1, (az - J[2]) / l1, fx, fy, fz); setBone(b2, J[0], J[1], J[2], (J[0] - E[0]) / l2, (J[1] - E[1]) / l2, (J[2] - E[2]) / l2, fx, fy, fz); };
-
-const _m = new THREE.Matrix4(), _t = new THREE.Matrix4(), _sph = new THREE.Sphere(new THREE.Vector3(), 1.6), _n = { x: 0, y: 1, z: 0 };
-const ROLL = new THREE.Matrix4().makeRotationZ(-CANT), holds = [], holdOf = (w) => (holds[w] ||= holdFor(HOLDS[baseOf(WEAPONS[w].id)] || HOLDS.tc4, WEAPONS[w].id));
-export class Soldiers {
-  constructor(scene, terrain) {
-    this.t = terrain; this.data = new Float32Array(BONES * 3 * MAX * 4); this.tex = new THREE.DataTexture(this.data, BONES * 3, MAX, THREE.RGBAFormat, THREE.FloatType); this.tex.needsUpdate = true;
-    const make = (low) => { Parts.low = low; const src = soldierGeo(), g = new THREE.InstancedBufferGeometry(); Parts.low = false; for (const k of ['position', 'normal', 'color', 'aMat', 'aBone']) g.setAttribute(k, src.attributes[k]); g.setAttribute('iRow', new THREE.InstancedBufferAttribute(new Float32Array(MAX), 1).setUsage(THREE.DynamicDrawUsage)); g.instanceCount = 0; return g; }, g = make(false);
-     
-    const sm = soldierMat(this.tex); this.lods = [g, make(true)].map((geo) => { const m = new THREE.Mesh(geo, sm); m.frustumCulled = false; scene.add(m); return { geo, m, iA: null, n: 0, A: geo.setAttribute('iA', new THREE.InstancedBufferAttribute(new Float32Array(MAX * 3), 3)).attributes.iA, B: geo.setAttribute('iB', new THREE.InstancedBufferAttribute(new Float32Array(MAX * 3), 3)).attributes.iB, R: geo.attributes.iRow, V: geo.setAttribute('iV', new THREE.InstancedBufferAttribute(new Float32Array(MAX * 4), 4)).attributes.iV }; });
-    // (rest of constructor and methods remain unchanged – truncated for this edit focus)
-  }
-}

@@ -747,3 +747,10 @@ body > .ar-intro.playing > .ar-hand-right {
   body > .ar-intro.playing > .ar-hand-left,
   body > .ar-intro.playing > .ar-hand-right { animation-duration:1.5s !important; }
 }
+
+
+/* The viewmodel is rendered on the game canvas behind this overlay.
+   Keep the intro glass translucent so the real skinned arms remain visible. */
+body > .ar-intro {
+  background:rgba(2,8,13,.22) !important;
+}

@@ -182,10 +182,16 @@ export class UI {
     this.el.dead.hidden = true; this.vig = 0; this.last.dead = null;
     if (!this.glassesIntroShown) {
       this.glassesIntroShown = true;
-      this.glassesIntro(() => { this.g.player.spawnIntro = false; this.g.player.raise = 0; });
+      if (this.g.entering) this.pendingGlassesIntro = true;
+      else this.startPendingGlassesIntro(true);
     } else {
       this.hud.hidden = false; this.hud.classList.remove('off');
     }
+  }
+  startPendingGlassesIntro(force = false) {
+    if (!this.pendingGlassesIntro && !force) return;
+    this.pendingGlassesIntro = false;
+    this.glassesIntro(() => { this.g.player.spawnIntro = false; this.g.player.raise = 0; });
   }
   onDeath(by, w) { this.closeOrders(); this.closeShop(); this.killer = by && by !== this.g.me ? `${by.team === this.g.me.team ? 'Friendly fire from ' : ''}${esc(by.name)}, ${wpn(w)?.name || WHY[w] || 'explosion'}${`, ${Math.round(Math.sqrt(dist2(by.x, by.z, this.g.me.x, this.g.me.z)))} m`}` : WHY[w] ? `Killed by ${WHY[w]}` : ''; this.deadC = pageOf(this.s.primary); this.el.dead.hidden = false; this.last.dead = null; }
   pickSpawn(n) { const p = this.g.match.spawnPoints(this.g.me.team)[n - 1]; if (n === 5) this.deadC = (this.deadC + 1) % PAGES.length; else if (n > 5) { const w = PAGES[this.deadC].guns[n - 6]; if (w === undefined) return; this.s.primary = w; this.save(); this.g.tellWant(); } else if (p) { this.wantSpawn = p.k; this.g.tellWant(); } this.g.audio.ui2('ui', 0.6); this.last.dead = null; }

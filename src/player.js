@@ -332,16 +332,16 @@ export class Player {
         this.glassesT = Math.min(1, (this.glassesT || 0) + dt / 2.8);
         const k = this.glassesT;
         const reach = smooth(0, 0.22, k) * (1 - smooth(0.70, 0.90, k));
-        // Palm normals face away from the camera toward the glasses, not back at the player.
-        const poseL = lie([-0.12, 0, -1], [0, 1, 0], true);
-        const poseR = lie([0.12, 0, -1], [0, 1, 0], false);
+        // The palm surfaces face the player/camera while the fingertips reach the glasses' outer temples.
+        const poseL = lie([-0.12, 0, 1], [0, 1, 0], true);
+        const poseR = lie([0.12, 0, 1], [0, 1, 0], false);
         const left = V.arms.l, right = V.arms.r;
         if (left.m.parent !== V.rig) V.rig.add(left.m);
         if (right.m.parent !== V.rig) V.rig.add(right.m);
-        const lx = lerp(-0.43, -0.255, reach), rx = lerp(0.43, 0.255, reach);
-        const y = lerp(-0.78, 0.055, reach);
+        const lx = lerp(-0.43, -0.205, reach), rx = lerp(0.43, 0.205, reach);
+        const y = lerp(-0.78, 0.005, reach);
         const z = lerp(-0.5, -0.64, reach);
-        // Each wrist reaches its own outer temple; elbows remain low and outside the body.
+        // Place each palm at the matching outer glasses arm, keeping the wrists separated and elbows low.
         V.arms.put(left, left.a, poseL, new THREE.Vector3(lx, y, z), new THREE.Vector3(-0.18, -0.92, 0.12));
         V.arms.put(right, right.a, poseR, new THREE.Vector3(rx, y, z), new THREE.Vector3(0.18, -0.92, 0.12));
         V.arms.show(true, true);

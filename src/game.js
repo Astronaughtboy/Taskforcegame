@@ -25,7 +25,7 @@ import { CAP, EACH, START, FLOOR, SPILL, PRICE, PAY, ISSUE, WOUNDS, SHOCK, kitFo
 
 /** Harm that opens no wound: a knock, or something the body does to itself. */
 const NOCUT = new Set(['fall', 'crash', 'ram', 'bleed', 'thirst', 'cold', 'hunger']);
-const _f = new THREE.Frustum(), _pm = new THREE.Matrix4(), _v = new THREE.Vector3(), _d = new THREE.Object3D();
+const _f = new THREE.Frustum(), _pm = new THREE.Matrix4(), _v = new THREE.Vector3(), _up = new THREE.Vector3(0, 1, 0), _d = new THREE.Object3D();
 /** sun, sky, ground, fog, density: one row per biome, blended by where the player stands. */
 const ENV = { forest: { sun: [2.3, 1.94, 1.42], sky: [0.41, 0.49, 0.57], gnd: [0.15, 0.135, 0.1], fog: [0.46, 0.515, 0.525], den: 0.0031 }, dry: { sun: [2.4, 1.98, 1.42], sky: [0.38, 0.43, 0.52], gnd: [0.22, 0.18, 0.13], fog: [0.62, 0.55, 0.45], den: 0.0023 }, snow: { sun: [1.35, 1.38, 1.42], sky: [0.58, 0.67, 0.78], gnd: [0.38, 0.42, 0.48], fog: [0.62, 0.675, 0.735], den: 0.0038 } };
 export const TIERS = { low: { px: 1280 * 720, grass: 3200, gr: 26, fx: 0.55, aniso: 2, shadow: 1024 }, medium: { px: 1600 * 900, grass: 6500, gr: 34, fx: 0.8, aniso: 4, shadow: 2048 }, high: { px: 1920 * 1080, grass: 11000, gr: 42, fx: 1, aniso: 8, shadow: 2048 } };
@@ -46,7 +46,11 @@ export class Game {
     await progress(0.12, 'Surveying terrain'); await this.gfx.load(this, progress); this.timers = []; this.fallen = []; await this.zone(this.s.map, (k, t) => progress(0.3 + k * 0.5, t));
     await progress(0.8, 'Issuing kit'); this.fx = new Fx(this.scene, this.terrain); await progress(0.82, 'Issuing kit'); this.soldiers = new Soldiers(this.scene, this.terrain); this.combat = new Combat(this); await progress(0.86, 'Fuelling vehicles'); this.fleet = new Fleet(this); this.fleet.reset(); await progress(0.9, 'Issuing weapons'); this.weather = new Weather(); this.wet = 0; this.strike = null; this.weather.onChange = (k, was) => { if (this.state === 'play') this.ui.toast(this.forecast(k, was)); }; this.weather.onStrike = (far, az, bs) => { this.strike = { t: 0, far, az, bs }; this.audio.thunder(far); };
     this.player = new Player(this, this.input, this.s); { const V = this.player.vm, first = [this.s.primary, this.s.side, KNIFE]; V.use(this.gfx, this.tierName === 'high' ? 6 : 3); for (const w of first) V.want(w); await progress(0.91, 'Issuing weapons'); await Promise.race([Promise.all([V.armed, ...first.map((w) => V.real.get(w)?.done), lightGuns().then((l) => this.soldiers.adopt(l)), openPeople().then((p) => this.soldiers.dress(p, this.gfx)).catch((e) => console.info('[taskforce] people not loaded:', e.message))]), new Promise((r) => setTimeout(r, 2500))]); for (const w of first) if (V.real.get(w)?.state !== 'ready') V.arm(w); } await progress(0.93, 'Issuing weapons'); this.stage = new Stage(this);
-    { const p = new Parts(); p.ball(0.012, 0, 0, 0, [0.7, 0.008, 0.005], 7, { n: 8, k: 6 }); this.dot = new THREE.Mesh(p.build(), gearMat()); this.dot.frustumCulled = false; this.dot.visible = false; this.scene.add(this.dot); const q = new Parts(); q.ball(0.012, 0, 0, 0, [0.02, 0.62, 0.05], 7, { n: 8, k: 6 }); this.dot2 = new THREE.Mesh(q.build(), gearMat()); this.dot2.frustumCulled = false; this.dot2.visible = false; this.scene.add(this.dot2); } this.buildLoot(); this.fx.scale = this.tier.fx;
+    { const p = new Parts(); p.ball(0.012, 0, 0, 0, [0.7, 0.008, 0.005], 7, { n: 8, k: 6 }); this.dot = new THREE.Mesh(p.build(), gearMat()); this.dot.frustumCulled = false; this.dot.visible = false; this.scene.add(this.dot); const q = new Parts(); q.ball(0.012, 0, 0, 0, [0.02, 0.62, 0.05], 7, { n: 8, k: 6 }); this.dot2 = new THREE.Mesh(q.build(), gearMat()); this.dot2.frustumCulled = false; this.dot2.visible = false; this.scene.add(this.dot2); }
+    // A thin emissive core and a softer halo make the equipped laser read as a beam, not just a projected dot.
+    this.laserBeam = new THREE.Mesh(new THREE.CylinderGeometry(0.0028, 0.0028, 1, 8, 1, true), new THREE.MeshBasicMaterial({ color: 0xff1717, transparent: true, opacity: 0.96, depthWrite: false }));
+    this.laserGlow = new THREE.Mesh(new THREE.CylinderGeometry(0.009, 0.009, 1, 8, 1, true), new THREE.MeshBasicMaterial({ color: 0xff1717, transparent: true, opacity: 0.2, depthWrite: false, blending: THREE.AdditiveBlending }));
+    for (const beam of [this.laserBeam, this.laserGlow]) { beam.visible = false; beam.frustumCulled = false; this.scene.add(beam); } this.buildLoot(); this.fx.scale = this.tier.fx;
     await progress(0.95, 'Checking sight lines'); await this.gfx.prep?.(this, this.menuCam); await progress(0.98, 'Checking sight lines'); this.warm(); await progress(1, 'Ready');
   }
   /** Raise one zone and point everything at it. The old one is handed back first, so memory does not grow. */
@@ -306,7 +310,29 @@ export class Game {
     const R = this.lampR ||= [40, 40, 40, 40], i = this.lampI = ((this.lampI | 0) + 1) & 3, e = 0.13, x = i === 0 ? e : i === 1 ? -e : 0, y = i === 2 ? e : i === 3 ? -e : 0, w = this.lampV ||= _v.clone(); w.set(x, y, -1).normalize().applyQuaternion(P.aimQ); R[i] = W.ray(c.x, c.y, c.z, w.x, w.y, w.z, 40) ? W.hit.t : 40; t = Math.min(t, R[0], R[1], R[2], R[3]);
     const d = Math.min(Math.max(t * 0.86 - 0.35, 0.25), 14); this.lampD = this.lampD ? this.lampD + (d - this.lampD) * 0.3 : d; const q = this.lampD, k = 1.75 / (1 + q * 0.05); L.set(c.x + _v.x * q, c.y + _v.y * q, c.z + _v.z * q, 2.2 + q * 0.42); U.uPC.value[3].setRGB(k, k * 0.97, k * 0.88);
   }
-  drawDot(cam) { const P = this.player, m = this.me; this.dot.visible = this.dot2.visible = false; const D = m && P.inv && P.wep.laser === 2 ? this.dot2 : this.dot; if (!m || !m.alive || !P.inv || !P.wep.laser || P.scoped || m.veh >= 0 || m.sprint || P.busy || P.raise < 1) return; _v.set(0, 0, -1).applyQuaternion(P.aimQ); const c = cam.position, W = this.world; let t = W.ray(c.x, c.y, c.z, _v.x, _v.y, _v.z, 90) ? W.hit.t : 0; for (const a of this.actors) if (a && a.alive && a !== m && !a.hidden) { const s = hitActor(a, c.x, c.y, c.z, _v.x, _v.y, _v.z, t || 90); if (s >= 0) t = s; } if (!t) return; D.position.copy(c).addScaledVector(_v, t * 0.985); D.scale.setScalar(Math.max(t * 0.19, Math.min(0.4, t * 0.28))); D.visible = true; }
+  drawDot(cam) {
+    const P = this.player, m = this.me, beam = this.laserBeam, glow = this.laserGlow;
+    this.dot.visible = this.dot2.visible = false;
+    beam.visible = glow.visible = false;
+    if (!m || !m.alive || !P.inv || !P.wep.laser || P.scoped || m.veh >= 0 || m.sprint || P.busy || P.raise < 1) return;
+    _v.set(0, 0, -1).applyQuaternion(P.aimQ);
+    const c = cam.position, W = this.world;
+    let t = W.ray(c.x, c.y, c.z, _v.x, _v.y, _v.z, 90) ? W.hit.t : 0;
+    for (const a of this.actors) if (a && a.alive && a !== m && !a.hidden) {
+      const s = hitActor(a, c.x, c.y, c.z, _v.x, _v.y, _v.z, t || 90);
+      if (s >= 0) t = s;
+    }
+    if (!t) return;
+    const end = Math.max(0.05, t * 0.985), mid = _d.position.copy(c).addScaledVector(_v, end * 0.5);
+    const color = P.wep.laser === 2 ? 0x20ff55 : 0xff2020;
+    for (const part of [beam, glow]) {
+      part.position.copy(mid);
+      part.quaternion.setFromUnitVectors(_up, _v);
+      part.scale.set(1, end, 1);
+      part.material.color.setHex(color);
+      part.visible = true;
+    }
+  }
   /** The bench's own lamp, whatever the weather outside. The sun is put back after the picture. */
   benchLight() { const d = U.uSunDir.value; (this.sunWas ||= d.clone()).copy(d); d.set(0.42, 0.86, -0.27).normalize(); U.uSunCol.value.setRGB(3.6, 3.25, 2.75); U.uSkyCol.value.setRGB(0.2, 0.215, 0.24); U.uGndCol.value.setRGB(0.05, 0.046, 0.041); U.uExposure.value = 1; }
   /** The kit screens: one soldier, or one gun, in front of the camera. */

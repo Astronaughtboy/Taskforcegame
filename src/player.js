@@ -262,8 +262,17 @@ export class Player {
   }
   shoot(w, slot) {
     const a = this.a, g = this.g; slot.mag--; this.next = 60 / w.rpm; this.fireBuf = 0; const c = this.cam, f = _v.set(0, 0, -1).applyQuaternion(this.aimQ), st = [1, 0.8, 0.62][a.stance], ad = smooth(0.2, 1, this.ads), mvk = 1 + Math.min(this.moveSpd / 3.4, 1.6) * 0.8 + (a.grounded ? 0 : 1.6), spread = lerp(w.hip * mvk, w.ads * (1 + this.moveSpd * 0.12), ad) * st;
-    { // the bore sits under the sight and points a little above it
-      const z = this.zero, u = _up.set(0, 1, 0).applyQuaternion(this.aimQ), h = z ? sightH(w) : 0, k = z ? lift(w, z, a.pitch) : 0, ck = Math.cos(k), sk = Math.sin(k); g.fire(a, slot.w, c.position.x - u.x * h, c.position.y - u.y * h, c.position.z - u.z * h, f.x * ck + u.x * sk, f.y * ck + u.y * sk, f.z * ck + u.z * sk, spread); } const n = Math.floor(this.shots), R = Math.random, low = w.bipod && a.stance && this.moveSpd < 0.4 ? 0.45 : 1, rs = st * low * lerp(1, 0.88, ad) * this.s.recoil * 0.0215; this.shots = n + 1; this.cyc = 0;
+    { // Start the projectile at the actual muzzle, but keep the sight as the aiming reference.
+      const z = this.zero, u = _up.set(0, 1, 0).applyQuaternion(this.aimQ), k = z ? lift(w, z, a.pitch) : 0, ck = Math.cos(k), sk = Math.sin(k);
+      const ax = f.x * ck + u.x * sk, ay = f.y * ck + u.y * sk, az = f.z * ck + u.z * sk;
+      // The camera defines the intended point of aim; the muzzle-to-point vector defines the shot.
+      const range = z > 0 ? z : 1000, aim = _v.set(ax, ay, az).multiplyScalar(range).add(c.position);
+      const V = this.vm, G = V.E;
+      V.rig.updateMatrixWorld(true); V.gun.updateMatrixWorld(true);
+      const muzzle = _v.set(G.m.muzzle[0], G.m.muzzle[1], V.muzZ).applyMatrix4(V.gun.matrixWorld);
+      const dir = aim.sub(muzzle).normalize();
+      g.fire(a, slot.w, muzzle.x, muzzle.y, muzzle.z, dir.x, dir.y, dir.z, spread);
+    } const n = Math.floor(this.shots), R = Math.random, low = w.bipod && a.stance && this.moveSpd < 0.4 ? 0.45 : 1, rs = st * low * lerp(1, 0.88, ad) * this.s.recoil * 0.0215; this.shots = n + 1; this.cyc = 0;
     this.kp += w.kick * (n ? Math.max(0.52, 1.14 - n * 0.055) : 1.34) * (0.9 + R() * 0.2) * rs; this.ky -= w.side * (w.pat[0] * Math.min(n / 3, 1.2) + Math.sin(n * w.pat[1]) * 0.85 + (R() - 0.5) * 0.7) * rs;
     const vm = this.vm, kk = Math.min(w.kick, 3.6); vm.kz += 0.017 + kk * 0.0135; vm.kv += kk * 0.4; vm.kr += (R() - 0.5) * 0.03 * (0.6 + kk); vm.ksv = (vm.ksv || 0) + (R() - 0.5) * kk * 0.16; vm.flT = w.quiet ? 0 : w.hide ? 0.012 : 0.035; vm.boltT = 1; this.shake = Math.min(this.shake + kk * 0.0021, 0.022);
     if (!w.rocket) { _v.set(0.12, -0.08, -0.35).applyQuaternion(c.quaternion).add(c.position); const r = _q.copy(c.quaternion); const R = { x: 1 - 2 * (r.y * r.y + r.z * r.z), y: 2 * (r.x * r.y + r.z * r.w), z: 2 * (r.x * r.z - r.y * r.w) }; g.fx.casing(_v.x, _v.y, _v.z, R.x, R.y, R.z); }

@@ -57,40 +57,6 @@ export const ACTS = {
     l: [[0, [-0.08, -0.22, -0.46], [0.3, -0.9, -0.2], [0.2, 0.1, -1], 'open', ELL], [0.38, [-0.055, -0.2, -0.64], [0.2, -0.85, -0.5], [0.25, -0.35, -0.9], 'open', ELL], [0.48, [-0.06, -0.205, -0.635], [0.3, -0.85, -0.4], [0.25, -0.4, -0.9], 'hook', ELL], [0.68, [-0.085, -0.15, -0.47], [0.85, 0.05, 0.5], [0.35, 0.45, -0.8], 'hook', ELL], [0.86, [-0.2, -0.4, -0.32], [0.7, -0.6, 0], [0.3, -0.1, -0.9], 'hook', [-0.42, -0.5, 0.1]]] },
   sign: { keep: true, out: { l: 0.66 }, prop: {},
     l: [[0, [-0.12, -0.2, -0.4], [0.5, -0.8, 0], [0.1, 0.3, -0.95], 'open', ELL], [0.28, [-0.13, -0.075, -0.45], [0.72, -0.55, -0.4], [0.1, 0.62, -0.78], 'point', [-0.27, -0.42, -0.14]], [0.42, [-0.115, -0.06, -0.54], [0.72, -0.6, -0.35], [0.1, 0.4, -0.9], 'point', [-0.27, -0.4, -0.18]], [0.66, [-0.117, -0.062, -0.525], [0.72, -0.6, -0.35], [0.1, 0.42, -0.9], 'point', [-0.27, -0.4, -0.18]]] },
-
-  // Put on ballistic goggles: both hands reach up, place the glasses on the face, then return.
-  // Prop is held by the right hand until ~0.55, then the head model takes over.
-  goggles: {
-    up: 0.78,
-    out: { r: 0.92, l: 0.88 },
-    prop: { goggles: ['r', 0.08, 0.58] },
-    r: [
-      // start near gun
-      [0,    [0.18, -0.40, -0.36], [-0.9, 0.1, -0.2], [0.1, 0.5, -0.85], 'open',  ELR],
-      // lift toward face
-      [0.18, [0.10, -0.12, -0.42], [-0.7, -0.4, -0.5], [0.2, 0.6, -0.7],  'pinch', ELR],
-      // bring glasses to eye level
-      [0.32, [0.06,  0.02, -0.38], [-0.3, -0.7, -0.6], [0.5, 0.5, -0.7],  'pinch', [0.28, -0.22, -0.18]],
-      // press onto face
-      [0.48, [0.02,  0.06, -0.32], [0.0,  -0.85, -0.5], [0.6, 0.3, -0.7],  'flat',  [0.22, -0.18, -0.22]],
-      // hold / adjust
-      [0.58, [0.01,  0.05, -0.33], [0.0,  -0.8,  -0.5], [0.55, 0.35, -0.7], 'flat',  [0.22, -0.18, -0.22]],
-      // release and drop
-      [0.72, [0.08, -0.08, -0.40], [-0.5, -0.5, -0.6], [0.3, 0.4, -0.85], 'open',  ELR],
-      // back to gun
-      [1,    [0.16, -0.38, -0.36], [-0.9, 0.0, -0.2],  [0.1, 0.4, -0.9],  'open',  ELR],
-    ],
-    l: [
-      // left hand comes up to help seat the glasses
-      [0,    [-0.16, -0.40, -0.36], [0.8, 0.1, -0.3],  [0.3, 0.5, -0.8],  'open',  ELL],
-      [0.22, [-0.08, -0.10, -0.44], [0.4, -0.5, -0.7], [0.6, 0.4, -0.6],  'pinch', ELL],
-      [0.38, [-0.04,  0.00, -0.36], [0.2, -0.75, -0.6],[0.7, 0.3, -0.6],  'flat',  [-0.26, -0.22, -0.18]],
-      [0.52, [-0.03,  0.04, -0.32], [0.1, -0.85, -0.5],[0.65, 0.25, -0.7], 'flat',  [-0.24, -0.18, -0.20]],
-      [0.65, [-0.05, -0.02, -0.36], [0.3, -0.6, -0.7], [0.5, 0.4, -0.7],  'open',  ELL],
-      [0.85, [-0.14, -0.30, -0.38], [0.7, -0.2, -0.5], [0.3, 0.4, -0.8],  'open',  ELL],
-      [1,    [-0.16, -0.40, -0.36], [0.8, 0.0, -0.3],  [0.3, 0.4, -0.85], 'open',  ELL],
-    ],
-  },
 };
 // The left hand mirrors the right where an act only gives one side.
 const flip = (K) => K.map(([k, p, n, f, g, e]) => [k, [-p[0], p[1], p[2]], [-n[0], n[1], n[2]], [-f[0], f[1], f[2]], g, e && [-e[0], e[1], e[2]]]);
@@ -123,31 +89,12 @@ const MAKE = {
   mag: (p) => { p.box(0.024, 0.12, 0.062, 0, 0, 0, [0.07, 0.07, 0.065], 1, { b: 0.004, rx: 0.12 }); p.box(0.026, 0.012, 0.066, 0, -0.06, 0.004, [0.05, 0.05, 0.05], 1, { rx: 0.12 }); },
   pouch: (p) => { p.box(0.1, 0.12, 0.05, 0, 0, 0, OD, 4, { b: 0.018 }); p.box(0.102, 0.04, 0.054, 0, 0.034, 0.001, [0.1, 0.115, 0.07], 4, { b: 0.012 }); p.box(0.02, 0.05, 0.056, 0, 0.01, 0.002, [0.06, 0.06, 0.05], 8); },
   cash: (p) => { p.box(0.075, 0.15, 0.03, 0, 0, 0, [0.31, 0.37, 0.27], 4); p.box(0.078, 0.028, 0.032, 0, 0, 0, [0.7, 0.66, 0.52], 1); },
-
-  // Simple held goggles for the put-on animation (matches the improved head model style)
-  goggles: (p) => {
-    // frame
-    p.box(0.14, 0.042, 0.038, 0, 0, 0, [0.04, 0.04, 0.04], 1, { b: 0.01 });
-    // left + right lens
-    for (const s of [-1, 1]) {
-      p.box(0.052, 0.032, 0.01, s * 0.034, 0, -0.016, [0.035, 0.03, 0.022], 9, { b: 0.003 });
-    }
-    // nose bridge
-    p.box(0.024, 0.018, 0.014, 0, -0.01, -0.012, [0.04, 0.04, 0.04], 1, { b: 0.004 });
-    // short strap ends
-    for (const s of [-1, 1]) {
-      p.box(0.01, 0.014, 0.04, s * 0.072, 0, 0.01, [0.05, 0.05, 0.05], 8, { b: 0.003 });
-    }
-  },
 };
 export const prop = (k) => { const p = new Parts(); MAKE[k](p); return p.build(); };
 /** What is lifted from the ground, by kind of loot. */
 const LIFT = { ammo: 'mag', med: 'pouch', plate: 'plate', frag: 'frag', smoke: 'smoke', charge: 'charge', food: 'flask', cash: 'cash', bags: 'pouch', wall: 'pouch', pack: 'pouch', w: 'pouch' };
 /** Where a thing sits in the hand that holds it: off the palm, then its turn. */
-const SEAT = { frag: [0.034, -0.02, 0, Math.PI / 2, 0, 0], smoke: [0.031, -0.022, 0, Math.PI / 2, 0, 0], roll: [0.048, -0.052, 0.012, Math.PI / 2, 0, 0], flask: [0.037, -0.022, 0, Math.PI / 2, 0, 0], cap: [0.052, -0.062, 0.02, 0, 0, Math.PI / 2], bar: [0.05, -0.066, 0.02, 0, 0, Math.PI / 2],
-  // goggles sit across the palm, lenses facing away from the player
-  goggles: [0.0, -0.01, 0.02, 0, Math.PI / 2, 0],
-};
+const SEAT = { frag: [0.034, -0.02, 0, Math.PI / 2, 0, 0], smoke: [0.031, -0.022, 0, Math.PI / 2, 0, 0], roll: [0.048, -0.052, 0.012, Math.PI / 2, 0, 0], flask: [0.037, -0.022, 0, Math.PI / 2, 0, 0], cap: [0.052, -0.062, 0.02, 0, 0, Math.PI / 2], bar: [0.05, -0.066, 0.02, 0, 0, Math.PI], pin: [0.05, -0.072, 0.02, 0, 0, 0], plate: [0.05, -0.1, 0, 0, Math.PI / 2, 0], mag: [0.03, -0.04, 0, Math.PI / 2, 0, 0], pouch: [0.04, -0.05, 0, Math.PI / 2, 0, 0], cash: [0.03, -0.05, 0, Math.PI / 2, 0, 0], charge: [0.05, -0.05, 0, Math.PI / 2, 0, 0] };
 
 export class Acts {
   constructor(parent, mat) { this.parent = parent; this.mat = mat; this.kind = null; this.k = 0; this.fx = 0; this.what = 'frag'; this.lo = 0; this.h = { r: { w: 0, on: 0, s: spot(), was: spot(), o: spot() }, l: { w: 0, on: 0, s: spot(), was: spot(), o: spot() } }; this.m = {}; }

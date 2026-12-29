@@ -38,19 +38,7 @@ function soldierGeo() {
   p.ball(0.03, 0, 0.038, -0.066, [0.98, 0.95, 0.94], M.SKIN, { bone: HEA, sx: 1.25, sy: 0.75, sz: 0.8, n: 9, k: 6 }); p.box(0.04, 0.0055, 0.012, 0, 0.0655, -0.0875, [0.55, 0.38, 0.36], M.SKIN, { bone: HEA, b: 0.002 }); p.box(0.034, 0.009, 0.014, 0, 0.0595, -0.085, [0.86, 0.7, 0.68], M.SKIN, { bone: HEA, b: 0.004 });
   p.lathe([[-0.06, 0.062], [-0.03, 0.058], [0.0, 0.056], [0.05, 0.06]], SKIN, M.SKIN, { bone: HEA, sz: 1.08, n: 10, z: 0.012 }); p.lathe([[-0.05, 0.068], [-0.03, 0.067], [0.0, 0.074], [0.04, 0.084], [0.085, 0.0905], [0.1, 0.082]], WB2, C, { bone: mk, sx: 0.9, sz: 1.1, n: 12, z: -0.005 }); p.box(0.03, 0.03, 0.024, 0, 0.088, -0.096, WB2, C, { bone: mk, b: 0.011 });
   p.ball(0.098, 0, 0.12, 0.014, HR, G, { bone: on(HEA, PV.HAIR), sx: 0.83, sy: 1.0, n: 10, k: 7 }); p.lathe([[0.02, 0.05], [0.03, 0.076], [0.06, 0.084], [0.09, 0.0835], [0.105, 0.074]], HR, G, { bone: on(HEA, PV.BEARD), sx: 0.88, sz: 1.1, n: 12, z: -0.003 }); p.box(0.058, 0.012, 0.014, 0, 0.077, -0.091, HR, G, { bone: on(HEA, PV.BEARD), b: 0.005 });
-  // Goggles – realistic ballistic eye pro: dual lenses, frame, nose bridge, foam, strap
-  p.box(0.152, 0.048, 0.042, 0, 0.140, -0.078, BLK, Y, { bone: gg, b: 0.012 });
-  for (const s of [-1, 1]) {
-    p.box(0.058, 0.036, 0.012, s * 0.036, 0.140, -0.098, [0.04, 0.035, 0.025], M.LENS, { bone: gg, b: 0.004 });
-    p.box(0.062, 0.040, 0.004, s * 0.036, 0.140, -0.092, [0.08, 0.08, 0.08], Y, { bone: gg, b: 0.002 });
-  }
-  p.box(0.028, 0.022, 0.018, 0, 0.128, -0.092, BLK, Y, { bone: gg, b: 0.006 });
-  p.box(0.148, 0.018, 0.022, 0, 0.132, -0.062, [0.18, 0.16, 0.14], G, { bone: gg, b: 0.008 });
-  for (const s of [-1, 1]) {
-    p.box(0.012, 0.018, 0.055, s * 0.078, 0.140, -0.040, BLK, Y, { bone: gg, b: 0.004, ry: s * 0.15 });
-  }
-  p.box(0.175, 0.014, 0.155, 0, 0.142, 0.010, BLK, G, { bone: gg, b: 0.005 });
-  p.box(0.022, 0.018, 0.012, 0.055, 0.142, 0.070, [0.12, 0.12, 0.12], Y, { bone: gg, b: 0.003 });
+  p.box(0.146, 0.044, 0.05, 0, 0.142, -0.074, BLK, Y, { bone: gg, b: 0.018 }); p.box(0.128, 0.034, 0.014, 0, 0.141, -0.099, [0.035, 0.03, 0.022], M.LENS, { bone: gg, b: 0.006 }); p.box(0.17, 0.016, 0.16, 0, 0.146, 0.0, BLK, G, { bone: gg, b: 0.006 });
   p.lathe([[-0.06, 0.098], [-0.035, 0.115], [0.0, 0.108], [0.015, 0.112], [0.045, 0.095], [0.062, 0.084]], [0.34, 0.29, 0.2], G, { bone: sh, sz: 1.06, n: 12, z: -0.004 }); p.box(0.09, 0.07, 0.034, 0.02, -0.045, -0.105, [0.3, 0.255, 0.175], G, { bone: sh, b: 0.014, rz: 0.4 });
   p.ball(0.13, 0, 0.158, 0.012, CAM, C, { bone: hm, sx: 0.9, sy: 0.94, sz: 1.09, th: 1.66, n: 14, k: 8 }); p.lathe([[0.143, 0.118], [0.146, 0.1235], [0.158, 0.1235], [0.161, 0.116]], BLK, G, { bone: hm, sx: 0.96, sz: 1.16, z: 0.012, n: 14 });
   p.box(0.044, 0.044, 0.016, 0, 0.222, -0.115, BLK, Y, { bone: hm, rx: -0.42, b: 0.004 }); p.box(0.06, 0.03, 0.03, 0, 0.21, 0.142, BLK, Y, { bone: hm, rx: 0.4, b: 0.006 }); for (const s of [-1, 1]) p.box(0.012, 0.022, 0.1, s * 0.117, 0.172, 0.006, BLK, Y, { bone: hm, b: 0.003 });
@@ -77,7 +65,7 @@ function soldierGeo() {
 /** Only the pieces worn over a real body: hats, scarf, rig, packs, arm band. */
 const OVER = new Set([PV.BOONIE, PV.CAP, PV.BEANIE, PV.HSET, PV.GOG, PV.SHEM, PV.RIG, PV.PACK, PV.RADIO]);
 /** Hats and scarves were cut for the built head, which is a little smaller: [size, middle height, up]. */
-const WIDER = { [PV.BOONIE]: [1.09, 0.15, 0.006], [PV.CAP]: [1.09, 0.15, 0.006], [PV.BEANIE]: [1.1, 0.15, 0.008], [PV.SHEM]: [1.1, 0, 0], [PV.GOG]: [1.04, 0.138, 0.002], [PV.HSET]: [1.06, 0.1, 0.01] };
+const WIDER = { [PV.BOONIE]: [1.09, 0.15, 0.006], [PV.CAP]: [1.09, 0.15, 0.006], [PV.BEANIE]: [1.1, 0.15, 0.008], [PV.SHEM]: [1.1, 0, 0], [PV.GOG]: [1.06, 0.14, 0], [PV.HSET]: [1.06, 0.1, 0.01] };
 function onlyOver(g) { const n = g.attributes.position.count, I = g.index?.array, B = g.attributes.aBone.array, o = new THREE.BufferGeometry(), map = new Map(), idx = []; for (let t = 0; t < (I ? I.length : n); t++) { const i = I ? I[t] : t; if (!OVER.has((B[i] | 0) >> 4)) continue; let j = map.get(i); if (j === undefined) map.set(i, j = map.size); idx.push(j); } for (const k of ['position', 'normal', 'color', 'aMat', 'aBone']) { const a = g.attributes[k], s = a.itemSize, d = new a.array.constructor(map.size * s); for (const [i, j] of map) for (let c = 0; c < s; c++) d[j * s + c] = a.array[i * s + c]; if (k === 'position') for (const [i, j] of map) { const w = WIDER[(B[i] | 0) >> 4]; if (w) { d[j * 3] *= w[0]; d[j * 3 + 1] = (d[j * 3 + 1] - w[1]) * w[0] + w[1] + w[2]; d[j * 3 + 2] *= w[0]; } } o.setAttribute(k, new THREE.BufferAttribute(d, s, a.normalized)); } o.setIndex(new THREE.BufferAttribute(new Uint16Array(idx), 1)); return o; }
 /** A hold from holds.js as the hand's bone in the gun's space: three columns, then the wrist. */
 const holdC = new Map();
@@ -95,15 +83,101 @@ const POSE = [null,
   (t, k) => { const q = Math.sin(t * 6.4), y = -0.62 * k; at3(RT, 0.17, y + q * 0.09, -0.44); at3(LT3, -0.17, y - q * 0.09, -0.44); return 2; }, // stacking and patting down
   (t, k) => { const q = Math.sin(t * 9) * 0.045, y = -0.6 * k; at3(RT, 0.06, y + q, -0.43); at3(LT3, -0.05, y + q + 0.02, -0.45); return 2; },
   (t, k) => { at3(RT, 0.15, -0.1, -0.52); return 1; }, // reach out, or point
-  // put on goggles: both hands rise to the face, seat the glasses, then drop
-  (t, k) => {
-    const u = ease(0, 0.35, t);
-    const hold = ease(0.35, 0.7, t);
-    const down = ease(0.7, 1.0, t);
-    const y = lerp(-0.28, 0.12, u) - down * 0.38;
-    const z = lerp(-0.32, -0.18, u) - down * 0.12;
-    at3(RT,  0.11 - hold * 0.04, y, z);
-    at3(LT3, -0.11 + hold * 0.04, y - 0.01, z + 0.01);
-    return 2;
-  },
 ];
+function setBone(b, ox, oy, oz, ux, uy, uz, fx, fy, fz) { // u = bone's +Y, f = rough forward (-Z)
+  let d = fx * ux + fy * uy + fz * uz; let zx = -(fx - ux * d), zy = -(fy - uy * d), zz = -(fz - uz * d), l = Math.hypot(zx, zy, zz); if (l < 1e-4) { zx = 1; zy = 0; zz = 0; l = 1; } zx /= l; zy /= l; zz /= l;
+  const xx = uy * zz - uz * zy, xy = uz * zx - ux * zz, xz = ux * zy - uy * zx, o = b * 12;
+  B[o] = xx; B[o + 1] = ux; B[o + 2] = zx; B[o + 3] = ox; B[o + 4] = xy; B[o + 5] = uy; B[o + 6] = zy; B[o + 7] = oy; B[o + 8] = xz; B[o + 9] = uz; B[o + 10] = zz; B[o + 11] = oz;
+}
+const J = new Float32Array(3), E = new Float32Array(3), Q = new Float32Array(3), K = new Float32Array(12);
+function ik(ax, ay, az, tx, ty, tz, l1, l2, px, py, pz) { // joint into J, reached end into E
+  let dx = tx - ax, dy = ty - ay, dz = tz - az, d = Math.hypot(dx, dy, dz) || 1e-4; dx /= d; dy /= d; dz /= d; const m = (l1 + l2) * 0.998; if (d > m) d = m; if (d < Math.abs(l1 - l2) + 0.02) d = Math.abs(l1 - l2) + 0.02;
+  const a = (l1 * l1 - l2 * l2 + d * d) / (2 * d), h = Math.sqrt(Math.max(l1 * l1 - a * a, 0)), k = px * dx + py * dy + pz * dz; let qx = px - dx * k, qy = py - dy * k, qz = pz - dz * k; const l = Math.hypot(qx, qy, qz) || 1; qx /= l; qy /= l; qz /= l; Q[0] = qx; Q[1] = qy; Q[2] = qz;
+  J[0] = ax + dx * a + qx * h; J[1] = ay + dy * a + qy * h; J[2] = az + dz * a + qz * h; E[0] = ax + dx * d; E[1] = ay + dy * d; E[2] = az + dz * d;
+}
+const limb = (b1, b2, ax, ay, az, l1, l2, fx, fy, fz) => { setBone(b1, ax, ay, az, (ax - J[0]) / l1, (ay - J[1]) / l1, (az - J[2]) / l1, fx, fy, fz); setBone(b2, J[0], J[1], J[2], (J[0] - E[0]) / l2, (J[1] - E[1]) / l2, (J[2] - E[2]) / l2, fx, fy, fz); };
+
+const _m = new THREE.Matrix4(), _t = new THREE.Matrix4(), _sph = new THREE.Sphere(new THREE.Vector3(), 1.6), _n = { x: 0, y: 1, z: 0 };
+const ROLL = new THREE.Matrix4().makeRotationZ(-CANT), holds = [], holdOf = (w) => (holds[w] ||= holdFor(HOLDS[baseOf(WEAPONS[w].id)] || HOLDS.tc4, WEAPONS[w].id));
+export class Soldiers {
+  constructor(scene, terrain) {
+    this.t = terrain; this.data = new Float32Array(BONES * 3 * MAX * 4); this.tex = new THREE.DataTexture(this.data, BONES * 3, MAX, THREE.RGBAFormat, THREE.FloatType); this.tex.needsUpdate = true;
+    const make = (low) => { Parts.low = low; const src = soldierGeo(), g = new THREE.InstancedBufferGeometry(); Parts.low = false; for (const k of ['position', 'normal', 'color', 'aMat', 'aBone']) g.setAttribute(k, src.attributes[k]); g.setAttribute('iRow', new THREE.InstancedBufferAttribute(new Float32Array(MAX), 1).setUsage(THREE.DynamicDrawUsage)); g.instanceCount = 0; return g; }, g = make(false);
+     
+    const sm = soldierMat(this.tex); this.lods = [g, make(true)].map((geo) => { const m = new THREE.Mesh(geo, sm); m.frustumCulled = false; scene.add(m); return { geo, m, iA: null, n: 0, A: geo.setAttribute('iA', new THREE.InstancedBufferAttribute(new Float32Array(MAX * 3), 3)).attributes.iA, B: geo.setAttribute('iB', new THREE.InstancedBufferAttribute(new Float32Array(MAX * 3), 3)).attributes.iB, R: geo.attributes.iRow, V: geo.setAttribute('iV', new THREE.InstancedBufferAttribute(new Float32Array(MAX * 4), 4)).attributes.iV }; }); this.side = 0;
+    // Real bodies, when their file is here: taskforce near and far, militia near and far. Until then the built soldiers stand in, whole.
+    this.on = false; this.crowd = crowdMat(this.tex); const at = (geo, k, s) => geo.setAttribute(k, new THREE.InstancedBufferAttribute(new Float32Array(MAX * s), s).setUsage(THREE.DynamicDrawUsage)).attributes[k];
+    this.real = [0, 1, 2, 3].map(() => { const geo = new THREE.InstancedBufferGeometry(); for (const [k, s] of [['position', 3], ['n1', 4], ['p2', 3], ['n2', 4], ['bn', 1], ['uv', 2], ['at', 4]]) geo.setAttribute(k, new THREE.BufferAttribute(new Float32Array(3 * s), s)); geo.instanceCount = 0; const m = new THREE.Mesh(geo, this.crowd); m.frustumCulled = false; m.visible = false; scene.add(m); return { geo, m, n: 0, A: at(geo, 'iA', 3), B: at(geo, 'iB', 3), R: at(geo, 'iRow', 1), V: at(geo, 'iV', 4) }; });
+    this.guns = []; const gm = gearMat(); this.models = WEAPONS.map((w) => gunModel(w.id));
+    Parts.low = true; const lowM = WEAPONS.map((w) => gunModel(w.id)); Parts.low = false; this.farGuns = []; this.near = [];
+    const inst = (m, to) => { const pr = new Parts(); pr.g = [m.body, m.irons, m.mag, m.bolt].filter(Boolean).map((q) => q.clone()); const im = new THREE.InstancedMesh(pr.build(0), gm, MAX + 40); im.frustumCulled = false; im.count = 0; scene.add(im); to.push(im); }; this.models.forEach((m) => inst(m, this.near)); lowM.forEach((m) => inst(m, this.farGuns)); this.guns = this.near;
+    const part = (geo) => { const im = new THREE.InstancedMesh(geo, gm, MAX + 40); im.frustumCulled = false; im.count = 0; scene.add(im); return im; }; this.trims = []; this.att = SLOTS.map((s, i) => s.opts.map((_, n) => { if (i === 3 || !hasPart(i, n)) return null; const im = part(attModel(i, n)); this.trims.push(im); return im; })); this.mini = part(attModel(0, 1, true)); this.trims.push(this.mini);
+    this.n = 0;
+  }
+  /** Real guns in place of the built ones, all at once when their one file is here. */
+  adopt(list) { for (const [w, near, far, at] of list) { if (near) this.near[w].geometry = near; if (far) this.farGuns[w].geometry = far; this.models[w] = { ...this.models[w], ...at }; } }
+  /** Real bodies in place of the built ones, everybody at once. */
+  async dress(P, gfx) { if (!P) return; await gfx.people(P, this); for (const l of this.lods) { const g = onlyOver(l.geo); for (const k of ['position', 'normal', 'color', 'aMat', 'aBone']) l.geo.setAttribute(k, g.attributes[k]); l.geo.setIndex(g.index); } gfx.drop?.(this.lods[0].geo); gfx.drop?.(this.lods[1].geo); for (const l of this.lods) gfx.hold?.(l.geo); this.all = [...this.lods, ...this.real]; this.on = true; }
+  begin(frustum, eye) { this.n = 0; for (const l of this.real) l.n = 0; this.fr = frustum; this.eye = eye; for (const l of this.lods) l.n = 0; for (const g of this.near) g.count = 0; for (const g of this.farGuns) g.count = 0; for (const g of this.trims) g.count = 0; }
+  /** Attachments, on guns close enough to tell. m: the gun's matrix. */
+  trim(w, t, m) { const v = attOf(t), pistol = WEAPONS[w].pistol, e = _t.elements, q = m.elements; for (const i of SHOWN) { if (!v[i] || i === 3) continue; const p = attPlace(this.models[w], i, pistol), im = i === 0 && pistol ? this.mini : this.att[i][v[i]]; if (!p || im.count >= MAX + 40) continue; _t.copy(m); if (i === 9) _t.multiply(ROLL); for (let k = 0; k < 3; k++) e[12 + k] = q[k] * p[0] + q[4 + k] * p[1] + q[8 + k] * p[2] + q[12 + k]; im.setMatrixAt(im.count++, _t); } }
+  isFar(x, y, z, d) { const e = this.eye; return !!e && (x - e.x) ** 2 + (y - e.y) ** 2 + (z - e.z) ** 2 > d * d; }
+  gunAt(w, x, y, z, yaw, t = 0, tilt = Math.PI / 2) { const far = this.isFar(x, y, z, 12), im = (far ? this.farGuns : this.near)[w]; if (im.count >= MAX + 40) return; const c = Math.cos(yaw), s = Math.sin(yaw), ct = Math.cos(tilt), st = Math.sin(tilt); _m.set(c * ct, -c * st, s, x, st, ct, 0, y, -s * ct, s * st, c, z, 0, 0, 0, 1); im.setMatrixAt(im.count++, _m); if (t && !far) this.trim(w, t, _m); }
+  /** a: actor-like record. See actors.js for the fields. */
+  push(a) {
+    if (this.n >= MAX) return; _sph.center.set(a.rx, a.ry + 0.9, a.rz); if (this.fr && !this.fr.intersectsSphere(_sph)) return;
+    const n = this.n++, dead = a.deadT >= 0, k = dead ? clamp(a.deadT / 0.62, 0, 1) : 0, fall = k * k * (3 - 2 * k), st = a.stanceV, cr = clamp(st, 0, 1), pr = clamp(st - 1, 0, 1), sp = a.animSpd, ph = a.phase, run = clamp(sp / 5.5, 0, 1);
+    const mf = a.animF, ms = a.animS, amp = Math.min(sp * 0.115, 0.46) * (1 - pr * 0.5), bob = Math.abs(Math.sin(ph)) * 0.045 * run;
+    let hy = lerp(lerp(0.9, 0.55, cr), 0.19, pr) - bob - fall * 0.62 * (1 - pr), hz = lerp(0, 0.12, cr) * (1 - pr) + pr * 0.25; const door = a.seatK === 4; if (door) { hy = 0.55; hz = 0; } if (dead) hy = Math.max(hy, 0.16);
+    const flq = dead ? 0 : Math.min(1, (a.flT ?? 9) / 0.05) * Math.exp(-(a.flT ?? 9) * 9), bend = (dead || a.seatK || !a.dw ? 0 : a.dk === 5 || a.dk === 6 ? 0.34 : a.dk === 7 ? 0.08 : a.dk === 1 ? 0.2 * (ease(0.24, 0.4, a.dkT) - 1.4 * ease(0, 0.24, a.dkT) * (1 - ease(0.24, 0.4, a.dkT))) : 0.1) * (a.dw || 0) * (1 - pr) + flq * 0.2 * (1 - pr); const lean = bend + (door ? -0.1 : lerp(lerp(0.09 + run * 0.2, 0.3, cr), 1.42, pr) * (1 - fall) + fall * a.fallDir * -1.45 * (1 - pr) + fall * pr * 1.45), cl = Math.cos(lean), sl = Math.sin(lean), tw = door ? 0.2 : -0.44 * (1 - pr) * (1 - run * 0.4) * (1 - fall) * (1 - (a.dw || 0) * 0.7) + flq * ((a.id & 1) ? 0.22 : -0.22);
+    const ux = 0, uy = cl, uz = -sl, fx = Math.sin(tw), fz = -Math.cos(tw), sway = Math.sin(ph) * 0.05 * run;
+    setBone(PEL, 0, hy, hz, 0, Math.cos(lean * (0.35 + pr * 0.65 + fall * 0.65)), -Math.sin(lean * (0.35 + pr * 0.65 + fall * 0.65)), sway, 0, -1);
+    const cx = 0, cy = hy + 0.09, cz = hz - 0.01; setBone(CHE, cx, cy, cz, ux, uy, uz, fx, lean > 1 ? -0.4 : 0, fz);
+    const dw = dead ? 0 : (a.dw || 0) * (1 - pr * 0.6), pose = dw > 0 && a.dk && !(a.seatK === 1 || a.seatK === 2) ? POSE[a.dk](a.dkT, 1 - cr * 0.35 - pr * 0.6) : 0, sv = dead ? 0 : a.swapV || 0; const o = CHE * 12, at = (x, y, z, i) => B[o + i * 4] * x + B[o + i * 4 + 1] * y + B[o + i * 4 + 2] * z + B[o + i * 4 + 3];
+    const nx = at(0, 0.5, 0, 0), ny = at(0, 0.5, 0, 1), nz = at(0, 0.5, 0, 2), pit = a.pitchV * (1 - fall), cp = Math.cos(pit), sp2 = Math.sin(pit);
+    if (dead) setBone(HEA, nx, ny, nz, ux * 0.8 + 0.3 * fall, uy, uz, 0.3, 0.2, -1); else if (door) { const h = a.headV || 0, q = Math.cos(h) * cp, v = Math.sin(h) * cp; setBone(HEA, nx, ny, nz, 0.05, 1, sp2 * 0.6, v, sp2, -q); } else { const wl = WEAPONS[a.weapon].pistol || WEAPONS[a.weapon].melee ? 0 : (1 - clamp(a.sprintV, 0, 1)) * (1 - pr * 0.6); setBone(HEA, nx, ny - 0.012 * wl, nz - 0.035 * wl, 0.17 * wl, cp, sp2 - 0.14 * wl, 0, sp2 - 0.1 * wl, -cp); }
+    // Legs
+    for (let s = -1; s <= 1; s += 2) {
+      const p2 = ph + (s < 0 ? 0 : Math.PI), sw = Math.sin(p2), lift = Math.max(0, Math.cos(p2)) * (0.05 + run * 0.17) * clamp(sp, 0, 1) * (1 - pr), hx = s * 0.095;
+      let tx = s * (0.115 + cr * 0.05) + ms * sw * amp, tz = -mf * sw * amp + (s < 0 ? -0.1 : 0.13) * (1 - clamp(sp, 0, 1)) * (1 + cr * 1.6), ty = 0.09 + lift;
+      if (pr > 0) { tx = lerp(tx, s * 0.2, pr); ty = lerp(ty, 0.1, pr); tz = lerp(tz, hz + 0.84 - Math.max(0, sw) * 0.3 * clamp(sp, 0, 1), pr); } if (fall > 0) { tx = lerp(tx, s * 0.24, fall); ty = lerp(ty, 0.09, fall); tz = lerp(tz, hz + (a.fallDir > 0 ? -0.62 : 0.72) + s * 0.1, fall); } const sit = !dead && (a.seatK === 1 || a.seatK === 3); if (sit) { tx = s * 0.15; ty = 0.62; tz = -0.52; } if (door) { if (s > 0) { tx = 0.2; ty = 0.5; tz = -0.33; } else { tx = -0.16; ty = 0.1 + (a.footV || 0) * 0.02; tz = -0.4 + (a.footV || 0) * 0.05; } }
+      ik(hx, hy - 0.02, hz, tx, ty, tz, LT, LS, s * 0.12 + s * pr, door ? (s > 0 ? 1.4 : 0.5) : sit ? 1 : 0.15 - pr * 0.1, sit ? -0.7 : -1); limb(s < 0 ? THL : THR, s < 0 ? SHL : SHR, hx, hy - 0.02, hz, LT, LS, s * 0.1, 0, -1); const toe = (sw < 0 ? -sw : 0) * run * 0.7; if (pr > 0.5 || fall > 0.6) setBone(s < 0 ? FOL : FOR, E[0], E[1], E[2], 0, 0.2, -1, s * 0.5, -1, -0.1); else setBone(s < 0 ? FOL : FOR, E[0], E[1], E[2], 0, Math.cos(toe), -Math.sin(toe), s * 0.18, -Math.sin(toe), -Math.cos(toe));
+    }
+    const hold = !dead && (a.seatK === 1 || a.seatK === 2);
+    // Gun and arms. The rifle tracks the aim; sprinting carries it across the chest.
+    const w = a.wd >= 0 && !dead ? a.wd : a.weapon, gm = this.models[w], pistol = !!WEAPONS[w].pistol, vg = a.att && gripOf(attOf(a.att)[2]) === 'vg' && gm.mount.u ? 1 : 0, carry = clamp(a.sprintV, 0, 1) * (1 - fall), rec = a.recoil * 0.05, rl = a.reloadV || 0, knife = !!WEAPONS[w].melee, jab = knife ? a.recoil * (1 - fall) : 0;
+    let gx = 0.105, gy = ny - (pistol ? -0.045 : 0.045) + sp2 * 0.36, gz = nz - (pistol ? 0.46 : 0.335) * cp + rec; if (pistol) gx = 0.02; gx = lerp(gx, 0.13, carry); gy = lerp(gy, ny - 0.27, carry); gz = lerp(gz, nz - 0.25, carry); gy -= rl * 0.1;
+    let ax = -0.0, ay = sp2, az = -cp; if (carry > 0) { ax = lerp(ax, -0.8, carry); ay = lerp(ay, 0.42, carry); az = lerp(az, -0.45, carry); } ay += rl * 0.35; if (pose || sv) { const q = Math.max(dw * (pose === 1 ? 0.75 : 1), sv * 0.8), h = pose === 2 ? 1 : 0.45; gx = lerp(gx, pose === 2 ? 0.17 : 0.12, q); gy = lerp(gy, ny - 0.1 - 0.36 * h, q); gz = lerp(gz, nz - 0.2 - 0.06 * h, q); ax = lerp(ax, -0.5, q); ay = lerp(ay, -0.72, q); az = lerp(az, -0.42, q); } if (door) { gx = 0.17; gy = 0.83; gz = -0.27; ax = -0.86; ay = 0.4; az = -0.3; } if (knife) { ax = -0.12; ay = -0.5 - jab * 0.95; az = -0.9 + jab * 0.5; } { const l = Math.hypot(ax, ay, az); ax /= l; ay /= l; az /= l; }
+    const rx = -az, rz = ax, rl2 = Math.hypot(rx, rz) || 1, Rx = rx / rl2, Rz = rz / rl2, Ux = -Rz * ay, Uy = Rz * ax - Rx * az, Uz = Rx * ay; // right, up of the gun
+    const pt = (x, y, z, i) => (i === 0 ? gx + Rx * x + Ux * y - ax * z : i === 1 ? gy + Uy * y - ay * z : gz + Rz * x + Uz * y - az * z);
+    if (knife) { const u = Math.sin(ph) * run * 0.2; gx = 0.2 - jab * 0.12; gy = ny - 0.3 + sp2 * 0.25 * jab + jab * 0.2 + Math.abs(u) * 0.3; gz = nz - 0.34 - jab * 0.3 + u; }
+    for (let s = -1; s <= 1; s += 2) {
+      const sx = at(s * 0.2, 0.41, 0, 0), sy = at(s * 0.2, 0.41, 0, 1), sz = at(s * 0.2, 0.41, 0, 2); let hx, hyy, hzz;
+      if (s > 0) { hx = pt(0.0, -0.07, 0.045, 0); hyy = pt(0, -0.07, 0.045, 1); hzz = pt(0, -0.07, 0.045, 2); } else { const f = gm.fore, q = rl, f1 = vg ? gm.mount.u[0] - 0.02 : f[1] - 0.05, f2 = lerp(vg ? gm.mount.u[1] + 0.02 : f[2], gm.magAt[2], q); hx = pt(f[0] - 0.02 - q * 0.05, f1 - q * 0.12, f2, 0); hyy = pt(f[0], f1 - q * 0.12, f2, 1); hzz = pt(f[0], f1, f2, 2); if (knife) { hx = -0.17; hyy = ny - 0.27; hzz = nz - 0.33 - Math.sin(ph) * run * 0.2 + jab * 0.12; } }
+      let G = null; if (this.on && !hold) { const H = holdOf(w); if (s > 0) G = wristOf(H.r, false); else if (!knife && H.l) { const v = a.att ? gripOf(attOf(a.att)[2]) : '', u = gm.mount.u, on = v && u; G = wristOf(on ? HOLDS[v].l : H.l, true); let oy = on ? u[0] : 0, oz = on ? u[1] : 0; if (rl > 0) { oy -= rl * 0.17; oz += rl * (gm.magAt[2] - G[11] - oz); } hx = pt(G[9], G[10] + oy, G[11] + oz, 0); hyy = pt(G[9], G[10] + oy, G[11] + oz, 1); hzz = pt(G[9], G[10] + oy, G[11] + oz, 2); } if (s > 0) { hx = pt(G[9], G[10], G[11], 0); hyy = pt(G[9], G[10], G[11], 1); hzz = pt(G[9], G[10], G[11], 2); } }
+      const T = hold ? s > 0 ? a.hr : a.hl : null, aw = pose === 2 || (pose === 1 && s > 0) ? dw : 0; if (aw > 0) { const q = s > 0 ? RT : LT3; hx = lerp(hx, nx + q[0], aw); hyy = lerp(hyy, Math.max(0.1, ny + q[1]), aw); hzz = lerp(hzz, nz + q[2], aw); } const lg = Math.max(fall, aw); if (T) { hx = T[9]; hyy = T[10]; hzz = T[11]; } else if (hold) { hx = s * (a.seatK === 1 ? 0.16 : 0.08); hyy = a.seatK === 1 ? 1.12 : 1.3; hzz = a.seatK === 1 ? -0.4 : -0.42; }
+      if (fall > 0) { hx = lerp(hx, s * 0.62, fall); hyy = lerp(hyy, 0.07, fall); hzz = lerp(hzz, sz + (a.fallDir > 0 ? 0.2 : -0.3) * s, fall); }
+      ik(sx, sy, sz, hx, hyy, hzz, LU, LF, s * 0.75, -1, 0.15); const u = 1 / LF, hb = s < 0 ? HAL : HAR; if (!this.on) { limb(s < 0 ? UAL : UAR, s < 0 ? FAL : FAR, sx, sy, sz, LU, LF, 0, 0.2, -1); setBone(hb, E[0], E[1], E[2], (J[0] - E[0]) * u, (J[1] - E[1]) * u, (J[2] - E[2]) * u, ax, ay, az); } else { // an elbow only bends one way, so its crease says how the sleeve lies
+        limb(s < 0 ? UAL : UAR, s < 0 ? FAL : FAR, sx, sy, sz, LU, LF, -Q[0], -Q[1], -Q[2]); if (G) { const o = hb * 12; for (let c = 0; c < 3; c++) { const X = G[c * 3], Y = G[c * 3 + 1], Z = G[c * 3 + 2]; B[o + c] = Rx * X + Ux * Y - ax * Z; B[o + 4 + c] = Uy * Y - ay * Z; B[o + 8 + c] = Rz * X + Uz * Y - az * Z; } B[o + 3] = E[0]; B[o + 7] = E[1]; B[o + 11] = E[2]; if (lg > 0) { for (let c = 0; c < 12; c++) K[c] = B[o + c]; setBone(hb, E[0], E[1], E[2], (J[0] - E[0]) * u, (J[1] - E[1]) * u, (J[2] - E[2]) * u, aw > fall ? -s * 0.8 : 0, aw > fall ? 0.2 : -0.3, aw > fall ? -0.6 : 1); // letting go of the gun
+            for (let c = 0; c < 3; c++) { let l = 0; for (let r = 0; r < 3; r++) { const v = lerp(K[r * 4 + c], B[o + r * 4 + c], lg); B[o + r * 4 + c] = v; l += v * v; } l = 1 / Math.sqrt(l + 1e-9); for (let r = 0; r < 3; r++) B[o + r * 4 + c] *= l; } } } else if (T) { const o = hb * 12; for (let c = 0; c < 3; c++) { B[o + c] = T[c * 3]; B[o + 4 + c] = T[c * 3 + 1]; B[o + 8 + c] = T[c * 3 + 2]; } B[o + 3] = E[0]; B[o + 7] = E[1]; B[o + 11] = E[2]; } else setBone(hb, E[0], E[1], E[2], (J[0] - E[0]) * u, (J[1] - E[1]) * u, (J[2] - E[2]) * u, 0, hold ? -1 : -0.3, hold ? 0 : 1); }
+    }
+    // Root: world yaw, plus lying along the slope when prone or dead.
+    const flat = Math.max(pr, fall), c = Math.cos(a.ryaw), s2 = Math.sin(a.ryaw); let R0 = c, R1 = 0, R2 = s2, R4 = 0, R5 = 1, R6 = 0, R8 = -s2, R9 = 0, R10 = c;
+    if (flat > 0.01) { this.t.normal(a.rx, a.rz, _n); const nX = lerp(0, _n.x, flat), nY = lerp(1, _n.y, flat), nZ = lerp(0, _n.z, flat), l = Math.hypot(nX, nY, nZ); R1 = nX / l; R5 = nY / l; R9 = nZ / l; const d = R2 * R1 + R6 * R5 + R10 * R9; R2 -= R1 * d; R6 -= R5 * d; R10 -= R9 * d; const m = Math.hypot(R2, R6, R10); R2 /= m; R6 /= m; R10 /= m; R0 = R5 * R10 - R9 * R6; R4 = R9 * R2 - R1 * R10; R8 = R1 * R6 - R5 * R2; }
+    if (a.vm && !dead) { const e = a.vm.elements, c1 = Math.cos(a.vrel), s1 = Math.sin(a.vrel); R0 = e[0] * c1 - e[8] * s1; R1 = e[4]; R2 = e[0] * s1 + e[8] * c1; R4 = e[1] * c1 - e[9] * s1; R5 = e[5]; R6 = e[1] * s1 + e[9] * c1; R8 = e[2] * c1 - e[10] * s1; R9 = e[6]; R10 = e[2] * s1 + e[10] * c1; }
+    const by = a.ry - (a.sink || 0); root[0] = R0; root[1] = R1; root[2] = R2; root[3] = a.rx; root[4] = R4; root[5] = R5; root[6] = R6; root[7] = by; root[8] = R8; root[9] = R9; root[10] = R10; root[11] = a.rz;
+    const D = this.data; let q = n * BONES * 12;
+    for (let b = 0; b < BONES; b++) { const i = b * 12; for (let r = 0; r < 3; r++) { const r0 = root[r * 4], r1 = root[r * 4 + 1], r2 = root[r * 4 + 2]; D[q++] = r0 * B[i] + r1 * B[i + 4] + r2 * B[i + 8]; D[q++] = r0 * B[i + 1] + r1 * B[i + 5] + r2 * B[i + 9]; D[q++] = r0 * B[i + 2] + r1 * B[i + 6] + r2 * B[i + 10]; D[q++] = r0 * B[i + 3] + r1 * B[i + 7] + r2 * B[i + 11] + root[r * 4 + 3]; } }
+    const far = this.isFar(a.rx, a.ry, a.rz, 26 * (this.zoom || 1)), T = TEAM[a.team], rel = a.team === 2 ? 2 : a.team === this.side ? 0 : 1, door4 = door ? ~(1 << (PV.BAND - 1)) : ~0, door9 = door ? ~256 : ~0;
+    // Your own side is drawn as dressed. The other side always wears its issue colours, so nobody is mistaken.
+    const mine = a.team === this.side, lk = lookOf(a.look), cm = CAMOS[mine ? lk[0] : 0], ca = cm.a || T.a, cb = cm.b || T.b, v = cm.a ? 1 : 0.88 + (a.id % 7) * 0.04, tn = TONES[lk[5]]; if (!this.on) this._row(this.lods[far ? 1 : 0], n, ca, cb, v, cm.p, tn, partMask(a.look, rel) & door4); else { const p = bodyMask(a.look, rel); this._row(this.real[(rel === 2 ? 2 : 0) + (far ? 1 : 0)], n, ca, cb, v, cm.p, tn, p[0] & door9); if (p[1] & 32767) this._row(this.lods[far ? 1 : 0], n, ca, cb, v, cm.p, tn, p[1]); }
+    // Weapon instance
+    if (!a.noGun && !hold) { const im = (far ? this.farGuns : this.near)[w]; if (fall > 0.3) this.gunAt(w, a.rx + s2 * 0.7 + c * 0.35, this.t.height(a.rx + s2 * 0.7 + c * 0.35, a.rz + c * 0.7 - s2 * 0.35) * 1 + 0.03 - (a.sink || 0), a.rz + c * 0.7 - s2 * 0.35, a.ryaw + 0.8, a.att); else { const X = (x, y, z, i) => root[i * 4] * x + root[i * 4 + 1] * y + root[i * 4 + 2] * z; _m.set(X(Rx, 0, Rz, 0), X(Ux, Uy, Uz, 0), X(-ax, -ay, -az, 0), X(gx, gy, gz, 0) + a.rx, X(Rx, 0, Rz, 1), X(Ux, Uy, Uz, 1), X(-ax, -ay, -az, 1), X(gx, gy, gz, 1) + by, X(Rx, 0, Rz, 2), X(Ux, Uy, Uz, 2), X(-ax, -ay, -az, 2), X(gx, gy, gz, 2) + a.rz, 0, 0, 0, 1); im.setMatrixAt(im.count++, _m); if (a.att && !far) this.trim(w, a.att, _m); const mz = gm.muzzle, e = _m.elements; a.mx = e[0] * mz[0] + e[4] * mz[1] + e[8] * mz[2] + e[12]; a.my = e[1] * mz[0] + e[5] * mz[1] + e[9] * mz[2] + e[13]; a.mz = e[2] * mz[0] + e[6] * mz[1] + e[10] * mz[2] + e[14]; a.muzAt = performance.now(); } }
+  }
+  /** One person into one of the draws: bones' row, both cloth colours with the pattern's number, skin, pieces worn. */
+  _row(l, n, ca, cb, v, pat, tn, mask) { const ii = l.n++, i3 = ii * 3, A = l.A.array, C = l.B.array, D = l.V.array; l.R.array[ii] = n; for (let i = 0; i < 3; i++) { A[i3 + i] = ca[i] * v; C[i3 + i] = cb[i] * v; D[ii * 4 + i] = tn[i]; } A[i3] += pat * 2; D[ii * 4 + 3] = mask; }
+  /** Where the head of the soldier just pushed is, as a matrix. */
+  head(M4) { const D = this.data, q = ((this.n - 1) * BONES + HEA) * 12, e = M4.elements; for (let r = 0; r < 3; r++) for (let c = 0; c < 4; c++) e[c * 4 + r] = D[q + r * 4 + c]; e[3] = e[7] = e[11] = 0; e[15] = 1; return M4; }
+  end() { if (this.n) this.tex.needsUpdate = true; for (const l of this.on ? this.all : this.lods) { l.geo.instanceCount = l.n; l.m.visible = l.n > 0; if (l.n) l.A.needsUpdate = l.B.needsUpdate = l.R.needsUpdate = l.V.needsUpdate = true; } for (const s of [this.near, this.farGuns, this.trims]) for (const g of s) { g.visible = g.count > 0; if (g.count) g.instanceMatrix.needsUpdate = true; } }
+}
+export { MAX as MAX_SOLDIERS, TAU };

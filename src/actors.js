@@ -13,7 +13,7 @@ export const MAXHP = 100, MAXARMOR = 60;
 const HANDLES = ['kestrel_41', 'mudlark', 'nordhund', 'tallow', 'coldharbor', 'ridgeback7', 'saltpan', 'vesper', 'oldboots', 'quarrel', 'juniper', 'halfmast', 'dustoff', 'marrow', 'tinderbox', 'lowtide', 'brackish', 'crowfeather', 'slate_', 'hinterland', 'fernweh', 'gravelroad', 'sundog', 'moth', 'northlight', 'peatbog', 'latchkey', 'bramble12', 'overcast', 'wick'];
 
 /** What a soldier's hands are doing besides holding the gun, as others see it. The number travels in three spare bits of every pose. */
-export const DID = { throw: 1, heal: 2, eat: 3, plate: 4, build: 5, aid: 6, loot: 7, sign: 7, goggles: 8 }, DID_LEN = [0, 0.8, 2.6, 2.4, 2, 1.4, 1.8, 0.6, 1.4];
+export const DID = { throw: 1, heal: 2, eat: 3, plate: 4, build: 5, aid: 6, loot: 7, sign: 7 }, DID_LEN = [0, 0.8, 2.6, 2.4, 2, 1.4, 1.8, 0.6];
 export class Actor {
   constructor(id, team, name) {
     this.id = id; this.team = team; this.name = name; this.human = false; this.seat = -1; this.brain = null; this.local = false;
@@ -131,7 +131,7 @@ export class Combat {
         }
       } else if (n.stuck && n.kind !== 'charge' && !boom) { const y = W.ground(n.x, n.z, 0.05, n.y + 0.1, 0.1); if (n.y > y + 0.08) { n.stuck = false; } }
       if (n.m) { n.spin += dt * (n.stuck ? 0 : 9); n.m.position.set(n.x, n.y + 0.03, n.z); if (shot) n.m.rotation.set(Math.asin(clamp(n.vy / Math.max(Math.hypot(n.vx, n.vy, n.vz), 0.01), -1, 1)), Math.atan2(-n.vx, -n.vz), 0, 'YXZ'); else if (n.kind !== 'charge') n.m.rotation.set(n.spin, n.spin * 0.4, 0); }
-      if (boom) { this.nades.splice(k, 1); if (n.m) n.m.visible = false; g.fx.blast(n.x, n.y + 0.1, n.z, n.kind, n.owner, n.direct ?? -1); }
+      if (boom) { this.nades.splice(k, 1); if (n.m) n.m.visible = false; if (n.kind === 'smoke') { g.fx.smokeCloud(n.x, n.y, n.z, 17); g.audio.at('hiss', n.x, n.y, n.z, 0.7); } else if (g.auth) g.explode(n.x, n.y + 0.1, n.z, n.kind, n.owner, n.direct ?? -1); }
     } W.fat = 0;
   }
   clear() { this.b.fill(0); for (const n of this.nades) if (n.m) n.m.visible = false; this.nades.length = 0; }

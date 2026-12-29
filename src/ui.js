@@ -70,7 +70,11 @@ export class UI {
     this.hud.hidden = true;
     this.hud.classList.add('off');
     this.scr = 'glasses-intro'; this.modal = true;
-    this.screens.innerHTML = `<div class="ar-intro" role="dialog" aria-label="Putting on augmented reality glasses">
+    const overlay = document.createElement('div');
+    overlay.className = 'ar-intro';
+    overlay.setAttribute('role', 'dialog');
+    overlay.setAttribute('aria-label', 'Putting on augmented reality glasses');
+    overlay.innerHTML = `
       <div class="ar-intro-noise"></div>
       <div class="ar-intro-copy"><span>TASKFORCE / PERSONAL OPTICS</span><b>FIELD DISPLAY</b><small>Putting on wearable interface</small></div>
       <div class="ar-glasses-wrap" aria-hidden="true">
@@ -87,20 +91,21 @@ export class UI {
       <div class="ar-status"><i></i><span>OPTICS INITIALIZING</span><b>---</b></div>
       <button class="ar-skip" type="button">SKIP INTRO <kbd>ENTER</kbd></button>
     </div>`;
+    document.body.appendChild(overlay);
     let finished = false;
     const finish = () => {
       if (finished) return;
       finished = true;
-      this.screens.innerHTML = ''; this.scr = null; this.modal = false; this.hud.hidden = false; this.hud.classList.remove('off'); this.hud.classList.remove('tab', 'od'); onFinish();
+      document.removeEventListener('keydown', onIntroKey, true);
+      overlay.remove(); this.scr = null; this.modal = false; this.hud.hidden = false; this.hud.classList.remove('off'); this.hud.classList.remove('tab', 'od'); onFinish();
     };
-    this.screens.querySelector('.ar-skip').onclick = finish;
-    this.screens.onkeydown = (e) => { if (e.code === 'Enter' || e.code === 'Space') { e.preventDefault(); finish(); } };
-    this.screens.querySelector('.ar-skip').focus({ preventScroll: true });
-    // Force a style/layout pass so the entrance animations reliably start
-    // after the overlay is attached, including immediately after a spawn.
-    const overlay = this.screens.querySelector('.ar-intro');
+    const onIntroKey = (e) => { if (e.code === 'Enter' || e.code === 'Space') { e.preventDefault(); finish(); } };
+    overlay.querySelector('.ar-skip').onclick = finish;
+    document.addEventListener('keydown', onIntroKey, true);
+    overlay.querySelector('.ar-skip').focus({ preventScroll: true });
+    // Start only after the standalone overlay is attached to the document.
     void overlay.offsetWidth;
-    requestAnimationFrame(() => overlay.classList.add('playing'));
+    requestAnimationFrame(() => requestAnimationFrame(() => overlay.classList.add('playing')));
     setTimeout(finish, 5200);
   }
   showMenu(err) {

@@ -568,3 +568,98 @@ body > .ar-intro.playing .ar-status i { animation:ar-status-pulse .7s infinite a
   body > .ar-intro.playing .ar-hand-left, body > .ar-intro.playing .ar-hand-right { animation-duration:1.2s;animation-delay:0s; }
   body > .ar-intro.playing .ar-scanline { animation-duration:.5s;animation-delay:1s; }
 }
+
+
+/* More physical first-person glasses donning: long sleeves and gloved hands reach,
+   grip the temples, seat the visor, then withdraw before the weapon is raised. */
+body > .ar-intro .ar-hand {
+  width:clamp(180px,24vw,310px);
+  height:72vh;
+  bottom:-43vh;
+  opacity:0;
+  transform-origin:50% 92%;
+  filter:drop-shadow(0 16px 20px rgba(0,0,0,.72));
+}
+body > .ar-intro .ar-hand::before {
+  left:29%; width:43%; height:86%;
+  border-radius:34% 34% 16% 16%;
+  background:
+    linear-gradient(90deg,rgba(0,0,0,.32),transparent 24% 72%,rgba(0,0,0,.38)),
+    linear-gradient(100deg,#10191f 0%,#263841 26%,#344a53 48%,#1c2b32 76%,#0b141a 100%);
+  border:1px solid rgba(165,205,215,.34);
+  box-shadow:inset 0 12px 18px rgba(190,230,238,.08),inset 0 -20px 24px rgba(0,0,0,.28);
+}
+body > .ar-intro .ar-hand i {
+  top:5%; left:22%; width:58%; height:27%;
+  border-radius:42% 42% 34% 34%;
+  background:linear-gradient(145deg,#53666b 0%,#26383e 45%,#101a20 100%);
+  border:1px solid rgba(190,229,236,.48);
+  box-shadow:inset 0 5px 9px rgba(225,248,250,.18),inset 0 -9px 12px rgba(0,0,0,.48),0 3px 8px rgba(0,0,0,.32);
+}
+body > .ar-intro .ar-hand i::before {
+  left:-13%; top:35%; width:34%; height:70%;
+  border-radius:45% 35% 48% 45%;
+  background:linear-gradient(135deg,#60747a,#263940 70%);
+  transform:rotate(36deg);
+}
+body > .ar-intro .ar-hand i::after {
+  right:-11%; top:38%; width:30%; height:68%;
+  border-radius:42% 48% 42% 35%;
+  background:linear-gradient(135deg,#53686e,#1b2b31 75%);
+  transform:rotate(-30deg);
+}
+body > .ar-intro .ar-hand-left { left:calc(50% - min(43vw,470px)); }
+body > .ar-intro .ar-hand-right { right:calc(50% - min(43vw,470px)); }
+
+/* The glasses pause in front of the face while both hands take the temples. */
+body > .ar-intro .ar-glasses-wrap {
+  animation:none;
+  transform:translate(-50%,95vh) rotateX(18deg) rotate(-12deg) scale(.72);
+}
+body > .ar-intro .ar-hand-left { animation:none; opacity:0; transform:translate(-24vw,35vh) rotate(18deg); }
+body > .ar-intro .ar-hand-right { animation:none; opacity:0; transform:translate(24vw,35vh) rotate(-18deg); }
+body > .ar-intro.playing .ar-glasses-wrap {
+  animation:ar-glasses-seat 3.35s .1s cubic-bezier(.2,.72,.18,1) both;
+}
+body > .ar-intro.playing .ar-hand-left {
+  animation:ar-reach-left 3.35s .05s cubic-bezier(.2,.7,.2,1) both;
+}
+body > .ar-intro.playing .ar-hand-right {
+  animation:ar-reach-right 3.35s .05s cubic-bezier(.2,.7,.2,1) both;
+}
+@keyframes ar-glasses-seat {
+  0% { transform:translate(-50%,95vh) rotateX(18deg) rotate(-12deg) scale(.72); }
+  32% { transform:translate(-50%,16vh) rotateX(12deg) rotate(-5deg) scale(.9); }
+  48% { transform:translate(-50%,13vh) rotateX(10deg) rotate(-3deg) scale(.92); }
+  76% { transform:translate(-50%,-51%) rotateX(0) rotate(1deg) scale(1.02); }
+  88% { transform:translate(-50%,-50%) rotateX(0) rotate(-.4deg) scale(1); }
+  100% { transform:translate(-50%,-50%) rotateX(0) rotate(0) scale(1); }
+}
+@keyframes ar-reach-left {
+  0% { opacity:0;transform:translate(-24vw,35vh) rotate(18deg); }
+  14% { opacity:1;transform:translate(-14vw,13vh) rotate(12deg); }
+  38% { opacity:1;transform:translate(8vw,-19vh) rotate(28deg); }
+  50% { opacity:1;transform:translate(11vw,-23vh) rotate(30deg); }
+  72% { opacity:1;transform:translate(11vw,-23vh) rotate(30deg); }
+  88% { opacity:.9;transform:translate(5vw,-12vh) rotate(20deg); }
+  100% { opacity:0;transform:translate(-3vw,9vh) rotate(-8deg); }
+}
+@keyframes ar-reach-right {
+  0% { opacity:0;transform:translate(24vw,35vh) rotate(-18deg); }
+  14% { opacity:1;transform:translate(14vw,13vh) rotate(-12deg); }
+  38% { opacity:1;transform:translate(-8vw,-19vh) rotate(-28deg); }
+  50% { opacity:1;transform:translate(-11vw,-23vh) rotate(-30deg); }
+  72% { opacity:1;transform:translate(-11vw,-23vh) rotate(-30deg); }
+  88% { opacity:.9;transform:translate(-5vw,-12vh) rotate(-20deg); }
+  100% { opacity:0;transform:translate(3vw,9vh) rotate(8deg); }
+}
+@media (max-width:700px) {
+  body > .ar-intro .ar-hand { width:32vw;height:65vh; }
+  body > .ar-intro .ar-hand-left { left:0; }
+  body > .ar-intro .ar-hand-right { right:0; }
+}
+@media (prefers-reduced-motion:reduce) {
+  body > .ar-intro.playing .ar-glasses-wrap { animation-duration:1.45s;animation-delay:0s; }
+  body > .ar-intro.playing .ar-hand-left,
+  body > .ar-intro.playing .ar-hand-right { animation-duration:1.45s;animation-delay:0s; }
+}

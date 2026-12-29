@@ -317,13 +317,12 @@ export class Game {
     if (!m || !m.alive || !P.inv || !P.wep.laser || P.scoped || m.veh >= 0 || m.sprint || P.busy || P.raise < 1) return;
     _v.set(0, 0, -1).applyQuaternion(P.aimQ);
     const c = cam.position, W = this.world;
-    let t = W.ray(c.x, c.y, c.z, _v.x, _v.y, _v.z, 90) ? W.hit.t : 0;
+    let t = W.ray(c.x, c.y, c.z, _v.x, _v.y, _v.z, 90) ? W.hit.t : 90;
     for (const a of this.actors) if (a && a.alive && a !== m && !a.hidden) {
       const s = hitActor(a, c.x, c.y, c.z, _v.x, _v.y, _v.z, t || 90);
       if (s >= 0) t = s;
     }
-    if (!t) return;
-    const end = Math.max(0.05, t * 0.985), mid = _d.position.copy(c).addScaledVector(_v, end * 0.5);
+    const end = Math.max(0.05, Math.min(90, t) * 0.985), mid = _d.position.copy(c).addScaledVector(_v, end * 0.5);
     const color = P.wep.laser === 2 ? 0x20ff55 : 0xff2020;
     for (const part of [beam, glow]) {
       part.position.copy(mid);

@@ -57,6 +57,40 @@ export const ACTS = {
     l: [[0, [-0.08, -0.22, -0.46], [0.3, -0.9, -0.2], [0.2, 0.1, -1], 'open', ELL], [0.38, [-0.055, -0.2, -0.64], [0.2, -0.85, -0.5], [0.25, -0.35, -0.9], 'open', ELL], [0.48, [-0.06, -0.205, -0.635], [0.3, -0.85, -0.4], [0.25, -0.4, -0.9], 'hook', ELL], [0.68, [-0.085, -0.15, -0.47], [0.85, 0.05, 0.5], [0.35, 0.45, -0.8], 'hook', ELL], [0.86, [-0.2, -0.4, -0.32], [0.7, -0.6, 0], [0.3, -0.1, -0.9], 'hook', [-0.42, -0.5, 0.1]]] },
   sign: { keep: true, out: { l: 0.66 }, prop: {},
     l: [[0, [-0.12, -0.2, -0.4], [0.5, -0.8, 0], [0.1, 0.3, -0.95], 'open', ELL], [0.28, [-0.13, -0.075, -0.45], [0.72, -0.55, -0.4], [0.1, 0.62, -0.78], 'point', [-0.27, -0.42, -0.14]], [0.42, [-0.115, -0.06, -0.54], [0.72, -0.6, -0.35], [0.1, 0.4, -0.9], 'point', [-0.27, -0.4, -0.18]], [0.66, [-0.117, -0.062, -0.525], [0.72, -0.6, -0.35], [0.1, 0.42, -0.9], 'point', [-0.27, -0.4, -0.18]]] },
+
+  // Put on ballistic goggles: both hands reach up, place the glasses on the face, then return.
+  // Prop is held by the right hand until ~0.55, then the head model takes over.
+  goggles: {
+    up: 0.78,
+    out: { r: 0.92, l: 0.88 },
+    prop: { goggles: ['r', 0.08, 0.58] },
+    r: [
+      // start near gun
+      [0,    [0.18, -0.40, -0.36], [-0.9, 0.1, -0.2], [0.1, 0.5, -0.85], 'open',  ELR],
+      // lift toward face
+      [0.18, [0.10, -0.12, -0.42], [-0.7, -0.4, -0.5], [0.2, 0.6, -0.7],  'pinch', ELR],
+      // bring glasses to eye level
+      [0.32, [0.06,  0.02, -0.38], [-0.3, -0.7, -0.6], [0.5, 0.5, -0.7],  'pinch', [0.28, -0.22, -0.18]],
+      // press onto face
+      [0.48, [0.02,  0.06, -0.32], [0.0,  -0.85, -0.5], [0.6, 0.3, -0.7],  'flat',  [0.22, -0.18, -0.22]],
+      // hold / adjust
+      [0.58, [0.01,  0.05, -0.33], [0.0,  -0.8,  -0.5], [0.55, 0.35, -0.7], 'flat',  [0.22, -0.18, -0.22]],
+      // release and drop
+      [0.72, [0.08, -0.08, -0.40], [-0.5, -0.5, -0.6], [0.3, 0.4, -0.85], 'open',  ELR],
+      // back to gun
+      [1,    [0.16, -0.38, -0.36], [-0.9, 0.0, -0.2],  [0.1, 0.4, -0.9],  'open',  ELR],
+    ],
+    l: [
+      // left hand comes up to help seat the glasses
+      [0,    [-0.16, -0.40, -0.36], [0.8, 0.1, -0.3],  [0.3, 0.5, -0.8],  'open',  ELL],
+      [0.22, [-0.08, -0.10, -0.44], [0.4, -0.5, -0.7], [0.6, 0.4, -0.6],  'pinch', ELL],
+      [0.38, [-0.04,  0.00, -0.36], [0.2, -0.75, -0.6],[0.7, 0.3, -0.6],  'flat',  [-0.26, -0.22, -0.18]],
+      [0.52, [-0.03,  0.04, -0.32], [0.1, -0.85, -0.5],[0.65, 0.25, -0.7], 'flat',  [-0.24, -0.18, -0.20]],
+      [0.65, [-0.05, -0.02, -0.36], [0.3, -0.6, -0.7], [0.5, 0.4, -0.7],  'open',  ELL],
+      [0.85, [-0.14, -0.30, -0.38], [0.7, -0.2, -0.5], [0.3, 0.4, -0.8],  'open',  ELL],
+      [1,    [-0.16, -0.40, -0.36], [0.8, 0.0, -0.3],  [0.3, 0.4, -0.85], 'open',  ELL],
+    ],
+  },
 };
 // The left hand mirrors the right where an act only gives one side.
 const flip = (K) => K.map(([k, p, n, f, g, e]) => [k, [-p[0], p[1], p[2]], [-n[0], n[1], n[2]], [-f[0], f[1], f[2]], g, e && [-e[0], e[1], e[2]]]);
@@ -89,46 +123,28 @@ const MAKE = {
   mag: (p) => { p.box(0.024, 0.12, 0.062, 0, 0, 0, [0.07, 0.07, 0.065], 1, { b: 0.004, rx: 0.12 }); p.box(0.026, 0.012, 0.066, 0, -0.06, 0.004, [0.05, 0.05, 0.05], 1, { rx: 0.12 }); },
   pouch: (p) => { p.box(0.1, 0.12, 0.05, 0, 0, 0, OD, 4, { b: 0.018 }); p.box(0.102, 0.04, 0.054, 0, 0.034, 0.001, [0.1, 0.115, 0.07], 4, { b: 0.012 }); p.box(0.02, 0.05, 0.056, 0, 0.01, 0.002, [0.06, 0.06, 0.05], 8); },
   cash: (p) => { p.box(0.075, 0.15, 0.03, 0, 0, 0, [0.31, 0.37, 0.27], 4); p.box(0.078, 0.028, 0.032, 0, 0, 0, [0.7, 0.66, 0.52], 1); },
+
+  // Simple held goggles for the put-on animation (matches the improved head model style)
+  goggles: (p) => {
+    // frame
+    p.box(0.14, 0.042, 0.038, 0, 0, 0, [0.04, 0.04, 0.04], 1, { b: 0.01 });
+    // left + right lens
+    for (const s of [-1, 1]) {
+      p.box(0.052, 0.032, 0.01, s * 0.034, 0, -0.016, [0.035, 0.03, 0.022], 9, { b: 0.003 });
+    }
+    // nose bridge
+    p.box(0.024, 0.018, 0.014, 0, -0.01, -0.012, [0.04, 0.04, 0.04], 1, { b: 0.004 });
+    // short strap ends
+    for (const s of [-1, 1]) {
+      p.box(0.01, 0.014, 0.04, s * 0.072, 0, 0.01, [0.05, 0.05, 0.05], 8, { b: 0.003 });
+    }
+  },
 };
 export const prop = (k) => { const p = new Parts(); MAKE[k](p); return p.build(); };
 /** What is lifted from the ground, by kind of loot. */
 const LIFT = { ammo: 'mag', med: 'pouch', plate: 'plate', frag: 'frag', smoke: 'smoke', charge: 'charge', food: 'flask', cash: 'cash', bags: 'pouch', wall: 'pouch', pack: 'pouch', w: 'pouch' };
 /** Where a thing sits in the hand that holds it: off the palm, then its turn. */
-const SEAT = { frag: [0.034, -0.02, 0, Math.PI / 2, 0, 0], smoke: [0.031, -0.022, 0, Math.PI / 2, 0, 0], roll: [0.048, -0.052, 0.012, Math.PI / 2, 0, 0], flask: [0.037, -0.022, 0, Math.PI / 2, 0, 0], cap: [0.052, -0.062, 0.02, 0, 0, Math.PI / 2], bar: [0.05, -0.066, 0.02, 0, 0, Math.PI], pin: [0.05, -0.072, 0.02, 0, 0, 0], plate: [0.05, -0.1, 0, 0, Math.PI / 2, 0], mag: [0.03, -0.04, 0, Math.PI / 2, 0, 0], pouch: [0.04, -0.05, 0, Math.PI / 2, 0, 0], cash: [0.03, -0.05, 0, Math.PI / 2, 0, 0], charge: [0.05, -0.05, 0, Math.PI / 2, 0, 0] };
-
-export class Acts {
-  constructor(parent, mat) { this.parent = parent; this.mat = mat; this.kind = null; this.k = 0; this.fx = 0; this.what = 'frag'; this.lo = 0; this.h = { r: { w: 0, on: 0, s: spot(), was: spot(), o: spot() }, l: { w: 0, on: 0, s: spot(), was: spot(), o: spot() } }; this.m = {}; }
-  mesh(k) { let m = this.m[k]; if (!m) { m = this.m[k] = new THREE.Mesh(prop(k), this.mat); m.frustumCulled = false; m.visible = false; this.parent.add(m); this.grown = true; } return m; }
-  /** Everything a match can call for, made ahead so that nothing is built or sent to the card in play. */
-  warm() { for (const k in MAKE) this.mesh(k); }
-  busy(s) { return this.h[s].w > 0.001; }
-  /** True while this act wants the gun out of the way. */
-  lowers(kind, k) { const A = ACTS[kind]; return !!A && !A.keep && k < A.up; }
-  hide() { for (const k in this.m) this.m[k].visible = false; this.kind = null; this.h.r.w = this.h.l.w = this.h.r.o.w = this.h.l.o.w = 0; }
-  /** This frame's act, or none. Hands leave the gun and come back at the same pace whatever cut the act short. gun: where the gun is. */
-  step(dt, kind, k, what, gun, sx, sy) {
-    const A = kind ? ACTS[kind] : null; if (A && kind !== this.kind) { if (this.h.r.w > 0.01 || this.h.l.w > 0.01) { this.fx = 1; for (const s of ['r', 'l']) { const H = this.h[s]; H.was.t.copy(H.s.t); H.was.q.copy(H.s.q); H.was.e.copy(H.s.e); H.was.a.set(H.s.a); } } this.kind = kind; } if (A) { this.k = k; if (what) this.what = what; }
-    this.fx = Math.max(0, this.fx - dt / 0.16); const C = ACTS[this.kind]; this.live = A; _q.copy(gun.quaternion).invert(); let any = false;
-    for (const s of ['r', 'l']) {
-      const H = this.h[s], on = A && A[s] && k < A.out[s]; H.w = clamp(H.w + (on ? dt / 0.13 : -dt / 0.24), 0, 1); H.on = smooth(0, 1, H.w); H.o.w = H.on; if (H.w <= 0) continue; any = true;
-      if (C && C[s]) posed(C[s], this.k, H.s); if (this.fx > 0) { const f = smooth(0, 1, this.fx); H.s.t.lerp(H.was.t, f); H.s.q.slerp(H.was.q, f); H.s.e.lerp(H.was.e, f); for (let j = 0; j < 20; j++) H.s.a[j] = lerp(H.s.a[j], H.was.a[j], f); }
-      const o = H.o; o.t.copy(H.s.t); o.t.x += sx; o.t.y += sy; o.e.copy(H.s.e); o.t.sub(gun.position).applyQuaternion(_q); o.e.sub(gun.position).applyQuaternion(_q); o.q.copy(_q).multiply(H.s.q); o.a = H.s.a; o.w = H.on;
-    }
-    if (!any && !A) { this.kind = null; } return any;
-  }
-  /** After the arms are placed: put what is held where the hands are. */
-  hold(arms, gun, sx, sy) {
-    for (const k in this.m) this.m[k].visible = false; const A = ACTS[this.kind]; if (!A) return; const k = this.k, P = A.prop, live = this.live, C = arms;
-    const inHand = (name, s) => { const h = C[s].m, m = this.mesh(name), d = SEAT[name], left = s === 'l'; const w = smooth(0.35, 0.75, this.h[s].w); if (w < 0.02) return m; m.visible = true; m.scale.setScalar(w); m.position.set(left ? -d[0] : d[0], d[1], d[2]).applyQuaternion(h.quaternion).add(h.position); m.quaternion.copy(h.quaternion).multiply(_q.setFromEuler(_e.set(d[3], left ? -d[4] : d[4], left ? -d[5] : d[5]))); return m; };
-    // rig to gun space
-    const free = (name, x, y, z, rx, sc = 1) => { const m = this.mesh(name); m.visible = true; _q.copy(gun.quaternion).invert(); m.position.set(x + sx, y + sy, z).sub(gun.position).applyQuaternion(_q); m.quaternion.copy(_q).multiply(_seat.setFromAxisAngle(_x, rx)); m.scale.set(1, sc, 1); return m; };
-    if (P.thing === 'r' && k < P.till && this.h.r.w > 0) inHand(this.what === 'charge' ? 'frag' : this.what, 'r'); if (P.pin && k > P.pin[0] && k < P.pin[1] && this.h.l.w > 0) inHand('pin', 'l'); if (P.thing === 'mid' && k < P.till && this.h.r.w > 0) { const a = this.h.r.s.t, b = this.h.l.s.t; free('charge', (a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2 - 0.02, -0.25); }
-    for (const n of ['roll', 'flask', 'cap', 'bar']) { const q = P[n]; if (q && k >= q[1] && k < q[2] && this.h[q[0]].w > 0) inHand(n, q[0]); }
-    if (P.item && k > P.item[1] && this.h.l.w > 0.02) inHand(LIFT[this.what] || 'pouch', 'l');
-    if (P.band && k > P.band[0] && this.h.l.w > 0) { // round the forearm, a hand's breadth from the wrist, growing as it is wound
-      const u = spin(k, P.band[0], P.band[1]), h = C.l.m, L = this.h.l, m = this.mesh('band'); m.visible = true; _v.copy(L.o.e).sub(h.position).normalize(); m.position.copy(h.position).addScaledVector(_v, 0.215 - u * 0.035); m.quaternion.setFromUnitVectors(_up, _v); const w = 0.0475 + u * 0.004; m.scale.set(w, 0.04 + u * 0.07, w); _w.copy(m.position);
-      if (P.strip && k < P.strip[1] && this.m.roll?.visible) { const q = this.m.roll.position, t = this.mesh('strip'); t.visible = true; _v.copy(q).sub(_w); const d = _v.length(); t.position.copy(_w).addScaledVector(_v, 0.046 / d); t.quaternion.setFromUnitVectors(_up, _v.normalize()); t.scale.set(1, Math.max(d - 0.066, 0.004), 1); } }
-    for (const n of ['plate', 'bag', 'basket']) { const q = P[n]; if (!q || k < q[0] || k >= q[1] || !(this.h.r.w > 0) || (!live && k < 0.9 && this.h.r.w < 0.4)) continue; const [i, u] = at(A.p, k), g = (c) => curve(A.p, i, u, gn, c), sink = live ? 0 : (1 - this.h.r.on) * 0.5; free(n, g(0), g(1) - sink, g(2), g(3), n === 'basket' ? Math.max(0.1, g(4)) : 1); }
-  }
-}
-const _up = new THREE.Vector3(0, 1, 0), _seat = new THREE.Quaternion();
+const SEAT = { frag: [0.034, -0.02, 0, Math.PI / 2, 0, 0], smoke: [0.031, -0.022, 0, Math.PI / 2, 0, 0], roll: [0.048, -0.052, 0.012, Math.PI / 2, 0, 0], flask: [0.037, -0.022, 0, Math.PI / 2, 0, 0], cap: [0.052, -0.062, 0.02, 0, 0, Math.PI / 2], bar: [0.05, -0.066, 0.02, 0, 0, Math.PI / 2],
+  // goggles sit across the palm, lenses facing away from the player
+  goggles: [0.0, -0.01, 0.02, 0, Math.PI / 2, 0],
+};

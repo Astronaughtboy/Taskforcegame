@@ -129,7 +129,7 @@ export class Game {
   noise(a, r) { if (!this.auth) return; r *= 1 - 0.35 * this.weather.v.rain; for (const o of this.actors) if (o && o.brain && o.alive && o.team !== a.team) o.brain.hear(a.x, a.z, r); }
   whizz(ox, oy, oz, dx, dy, dz, t, owner, v = 400) { const m = this.me; if (!m || !m.alive || owner === m || !owner || owner.team === m.team) return; const e = U.uEye.value, x = e.x - ox, y = e.y - oy, z = e.z - oz, k = x * dx + y * dy + z * dz; if (k < 0 || k > t) return; const q = x * x + y * y + z * z - k * k; if (q < 5) { this.audio.whizz(ox + dx * k, oy + dy * k, oz + dz * k, v > 343); this.player.shake = Math.min(this.player.shake + 0.0022, 0.012); this.ui.suppress(0.35); } }
   /** May `by` hurt `t`? Militia never hurt their own, so a garrison cannot empty itself. */
-  canHurt(by, t) { return !by || by === t || by.team !== t.team || (this.ff && t.team < 2); }
+  canHurt(by, t) { return !by || by === t || by.team !== t.team; }
   bulletHit(by, t, dmg, w, zone, dist) { if (!by || !this.canHurt(by, t)) return; if (by.local) { if (by.team === t.team) this.ui.friendly(t); else this.ui.hit(zone === 2, false); } if (this.auth) this.hurt(t, dmg, by, w, zone); else if (by.local) this.net.toHost({ e: 'claim', i: t.id, d: Math.round(dmg), w, z: zone, r: Math.round(dist) }); }
   hurt(t, dmg, by, w, zone = 1, dir) {
     if (!this.auth || !t.alive || t.spawnGrace > 0 || this.match.phase === 'end' || !this.canHurt(by, t)) return;

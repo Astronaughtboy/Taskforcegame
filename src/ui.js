@@ -66,7 +66,7 @@ export class UI {
   /** One layout for every screen: a heading, a body that scrolls when it must, and a row of buttons that never moves. side: a panel of its own at the right. */
   show(html, o = {}) { this.screens.innerHTML = html ? `<div class="scr ${this.scr === (o.id || 'x') ? '' : 'new '}${o.solid ? 'solid ' : ''}${o.preview ? 'pv' : ''} ${o.cls || ''}"><div class="in">${o.title ? `<h1>${o.title}</h1>` : ''}<div class="body">${html}</div>${o.foot ? `<div class="row foot">${o.foot}</div>` : ''}</div>${o.side ? `<div class="side">${o.side}</div>` : ''}</div>` : ''; if (html) this.scene = o.scene || 'door'; this.scr = html ? o.id || 'x' : null; this.back = o.back || null; this.modal = !!html; this.preview = html && o.preview ? o.preview : null; this.hud.classList.toggle('off', !!html); for (const b of this.screens.querySelectorAll('[data-a]')) b.onclick = () => { this.g.audio.ui2('ui', 0.6); o.on?.[b.dataset.a]?.(b); }; for (const b of this.screens.querySelectorAll('[data-t]')) b.onclick = () => { this.g.audio.ui2('ui', 0.5); o.page(b.dataset.t); }; if (html) { const f = this.screens.querySelector('[data-f]:enabled') || this.screens.querySelector('button:enabled'); f?.focus({ preventScroll: true }); this.lit(f); } }
   /** First boot: show the player's gloved hands physically lifting and seating the AR glasses. */
-  glassesIntro(err) {
+  glassesIntro(onFinish = () => {}) {
     this.hud.hidden = true;
     this.hud.classList.add('off');
     this.scr = 'glasses-intro'; this.modal = true;
@@ -91,7 +91,7 @@ export class UI {
     const finish = () => {
       if (finished) return;
       finished = true;
-      this.showMenu(err);
+      this.screens.innerHTML = ''; this.scr = null; this.modal = false; this.hud.hidden = false; this.hud.classList.remove('off'); this.hud.classList.remove('tab', 'od'); onFinish();
     };
     this.screens.querySelector('.ar-skip').onclick = finish;
     this.screens.onkeydown = (e) => { if (e.code === 'Enter' || e.code === 'Space') { e.preventDefault(); finish(); } };
@@ -99,7 +99,6 @@ export class UI {
     setTimeout(finish, 5200);
   }
   showMenu(err) {
-    if (!this.glassesIntroShown) { this.glassesIntroShown = true; this.glassesIntro(err); return; }
     const it = (a, n, h, x = '') => `<button data-a="${a}" data-h="${h}" ${x}>${n}</button>`, me = () => this.showMenu(); this.hud.hidden = true;
     this.show(`<div class="logo">Taskforce</div><p class="tag">Five against five, with a militia in the way</p><p class="err" role="alert">${err ? esc(err) : ''}</p><div class="menu">${it('solo', 'Play solo', 'You and four squadmates against RAVEN and the militia', 'data-f')}${this.relay ? it('online', 'Play online', 'Up to ten players, bots fill the empty seats') : ''}${it('kit', 'Loadout', 'Choose your guns and what is fitted to them')}${it('char', 'Character', 'Uniform, headgear and gear')}${it('how', 'Field manual', 'How to win, and every key')}${it('settings', 'Settings', 'Graphics, sound, mouse and keys')}${it('who', 'Credits', 'The artists whose models are in the game')}${it('full', 'Fullscreen', 'Fill the screen, or go back to the window')}</div><p class="hint" aria-live="polite"></p>`, { id: 'menu', cls: 'main', on: { kit: () => this.kit(me), char: () => this.character(me), solo: () => this.setup(false), online: () => this.online(), settings: () => this.settings(me), how: () => this.manual(me), who: () => this.credits(me), full: () => this.fullscreen?.() } });
   }
@@ -166,8 +165,16 @@ export class UI {
   table() { const g = this.g, my = g.me?.team ?? 0, T = (t) => `<div class="card"><table><tr><th class="${t === my ? 'al' : 'fo'}">${t ? 'RAVEN' : 'VIPER'}</th><th>Kills</th><th>Deaths</th><th>Points</th></tr>${g.actors.slice(t * 5, t * 5 + 5).sort((a, b) => b.points - a.points).map((a) => `<tr class="${a.local ? 'me' : ''}"><td>${esc(a.name)}${a.human ? '' : '<small>bot</small>'}</td><td>${a.kills}</td><td>${a.deaths}</td><td>${a.points}</td></tr>`).join('')}</table></div>`; return `<div class="two">${T(my)}${T(1 - my)}</div>`; }
 
   // ------------------------------------------------------------- match events
-  enterPlay() { this.show(''); this.hud.hidden = false; this.hud.classList.remove('tab', 'od'); this.last = {}; this.pings.length = 0; this.el.kf.innerHTML = this.el.tst.innerHTML = ''; for (const [, m] of this.mkPool) m.e.remove(); this.mkPool.clear(); this.g.paused = false; this.vig = this.sup = 0; this.wantSpawn = 'drop'; this.el.dead.hidden = this.el.sb.hidden = this.el.map.hidden = true; const g = this.g, m = g.me; this.hud.classList.toggle('tdm', g.match.modeId === 'tdm'); const hs = g.match.sectors[g.match.hot]; this.closeShop(); if (g.match.modeId === 'tdm') { this.banner('TEAM DEATHMATCH', `First team to ${g.match.mode.target} eliminations wins. Stay inside the compact arena.`, 6); this.tips = [[5, 'Eliminations add one point to your team'], [13, 'You redeploy automatically after a short delay'], [22, `Open the map with ${keyName(KEYS.map)}`]]; } else { this.banner(MAP.cur.name, `${m && m.team ? 'RAVEN' : 'VIPER'} taskforce. Take the sectors, and hold them longer than the enemy.`, 6); this.tips = [[5, hs ? `${hs.name} is the hot sector. It pays double` : 'Hold sectors to earn'], [13, `Spend your cash with ${keyName(KEYS.shop)}, at base or in a sector you hold`], [60, `Put up sandbags with ${keyName(KEYS.bags)}`], [22, `Order your squad with ${keyName(KEYS.orders)}`], [29, `Open the map with ${keyName(KEYS.map)}`], [37, 'Jeeps wait at your base. The tank and the helicopter come later, or sooner for cash'], [46, `Lean around cover with ${keyName(KEYS.leanL)} and ${keyName(KEYS.leanR)}`]].sort((p, q) => p[0] - q[0]); } this.tipT = 0; if (!g.input.locked) setTimeout(() => { if (g.state === 'play' && !g.input.locked) this.pause(); }, 700); }
-  onSpawn() { this.el.dead.hidden = true; this.vig = 0; this.last.dead = null; }
+  enterPlay() { this.show(''); this.hud.hidden = true; this.hud.classList.add('off'); this.hud.classList.remove('tab', 'od'); this.last = {}; this.pings.length = 0; this.el.kf.innerHTML = this.el.tst.innerHTML = ''; for (const [, m] of this.mkPool) m.e.remove(); this.mkPool.clear(); this.g.paused = false; this.vig = this.sup = 0; this.wantSpawn = 'drop'; this.el.dead.hidden = this.el.sb.hidden = this.el.map.hidden = true; const g = this.g, m = g.me; this.hud.classList.toggle('tdm', g.match.modeId === 'tdm'); const hs = g.match.sectors[g.match.hot]; this.closeShop(); if (g.match.modeId === 'tdm') { this.banner('TEAM DEATHMATCH', `First team to ${g.match.mode.target} eliminations wins. Stay inside the compact arena.`, 6); this.tips = [[5, 'Eliminations add one point to your team'], [13, 'You redeploy automatically after a short delay'], [22, `Open the map with ${keyName(KEYS.map)}`]]; } else { this.banner(MAP.cur.name, `${m && m.team ? 'RAVEN' : 'VIPER'} taskforce. Take the sectors, and hold them longer than the enemy.`, 6); this.tips = [[5, hs ? `${hs.name} is the hot sector. It pays double` : 'Hold sectors to earn'], [13, `Spend your cash with ${keyName(KEYS.shop)}, at base or in a sector you hold`], [60, `Put up sandbags with ${keyName(KEYS.bags)}`], [22, `Order your squad with ${keyName(KEYS.orders)}`], [29, `Open the map with ${keyName(KEYS.map)}`], [37, 'Jeeps wait at your base. The tank and the helicopter come later, or sooner for cash'], [46, `Lean around cover with ${keyName(KEYS.leanL)} and ${keyName(KEYS.leanR)}`]].sort((p, q) => p[0] - q[0]); } this.tipT = 0; if (!g.input.locked) setTimeout(() => { if (g.state === 'play' && !g.input.locked) this.pause(); }, 700); }
+  onSpawn() {
+    this.el.dead.hidden = true; this.vig = 0; this.last.dead = null;
+    if (!this.glassesIntroShown) {
+      this.glassesIntroShown = true;
+      this.glassesIntro();
+    } else {
+      this.hud.hidden = false; this.hud.classList.remove('off');
+    }
+  }
   onDeath(by, w) { this.closeOrders(); this.closeShop(); this.killer = by && by !== this.g.me ? `${by.team === this.g.me.team ? 'Friendly fire from ' : ''}${esc(by.name)}, ${wpn(w)?.name || WHY[w] || 'explosion'}${`, ${Math.round(Math.sqrt(dist2(by.x, by.z, this.g.me.x, this.g.me.z)))} m`}` : WHY[w] ? `Killed by ${WHY[w]}` : ''; this.deadC = pageOf(this.s.primary); this.el.dead.hidden = false; this.last.dead = null; }
   pickSpawn(n) { const p = this.g.match.spawnPoints(this.g.me.team)[n - 1]; if (n === 5) this.deadC = (this.deadC + 1) % PAGES.length; else if (n > 5) { const w = PAGES[this.deadC].guns[n - 6]; if (w === undefined) return; this.s.primary = w; this.save(); this.g.tellWant(); } else if (p) { this.wantSpawn = p.k; this.g.tellWant(); } this.g.audio.ui2('ui', 0.6); this.last.dead = null; }
   deadUi() {

@@ -330,6 +330,9 @@ export class Game {
       part.quaternion.setFromUnitVectors(_up, _v);
       part.scale.set(1, length, 1);
       part.material.color.setHex(color);
+      // Keep the projected beam visible over the weapon and scene geometry.
+      part.material.depthTest = false;
+      part.renderOrder = 10000;
       part.visible = true;
     }
   }

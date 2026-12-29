@@ -23,10 +23,12 @@ const SPEND = {
 /** The workbench's own grade: neutral, a touch cool in the dark, firm. */
 const BENCH = { lift: [0.002, 0.003, 0.005], sat: 0.94, gain: [1.01, 1, 0.985], con: 1.16 };
 const GRADE = {
-  kolvik: { lift: [0.004, 0.008, 0.016], sat: 1.2, gain: [1.02, 1, 0.97], con: 1.24 },
-  basin: { lift: [0.012, 0.009, 0.01], sat: 1.14, gain: [1.03, 1, 0.95], con: 1.22 },
-  frost: { lift: [0.004, 0.01, 0.022], sat: 1.12, gain: [1.01, 1, 0.99], con: 1.2 },
-  vale: { lift: [0.006, 0.009, 0.014], sat: 1.2, gain: [1.02, 1, 0.96], con: 1.24 },
+  // A restrained, more natural grade: keep biome identity without the heavily
+  // saturated, high-contrast look that makes surfaces feel synthetic.
+  kolvik: { lift: [0.006, 0.009, 0.014], sat: 1.06, gain: [1.02, 1, 0.98], con: 1.12 },
+  basin: { lift: [0.012, 0.011, 0.01], sat: 1.04, gain: [1.03, 1.01, 0.97], con: 1.1 },
+  frost: { lift: [0.006, 0.012, 0.02], sat: 1.03, gain: [1.01, 1.01, 1], con: 1.08 },
+  vale: { lift: [0.008, 0.01, 0.013], sat: 1.06, gain: [1.02, 1.01, 0.98], con: 1.12 },
 };
 const RADII = [14, 46, 200], AHEAD = [8, 27, 0], SMALL = [0.05, 0.13, 0.5];
 const SLOTS = 16, VIEWS = 4, FELL = 12, HDR = 'rgba16float', DEP = 'depth32float', ZW = 0.9, VMN = 0.01;

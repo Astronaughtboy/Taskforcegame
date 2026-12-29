@@ -129,11 +129,11 @@ export class Game {
   noise(a, r) { if (!this.auth) return; r *= 1 - 0.35 * this.weather.v.rain; for (const o of this.actors) if (o && o.brain && o.alive && o.team !== a.team) o.brain.hear(a.x, a.z, r); }
   whizz(ox, oy, oz, dx, dy, dz, t, owner, v = 400) { const m = this.me; if (!m || !m.alive || owner === m || !owner || owner.team === m.team) return; const e = U.uEye.value, x = e.x - ox, y = e.y - oy, z = e.z - oz, k = x * dx + y * dy + z * dz; if (k < 0 || k > t) return; const q = x * x + y * y + z * z - k * k; if (q < 5) { this.audio.whizz(ox + dx * k, oy + dy * k, oz + dz * k, v > 343); this.player.shake = Math.min(this.player.shake + 0.0022, 0.012); this.ui.suppress(0.35); } }
   /** May `by` hurt `t`? Militia never hurt their own, so a garrison cannot empty itself. */
-  canHurt(by, t) { return !by || by === t || by.team !== t.team; }
+  canHurt(by, t) { return !by || by === t || by.team !== t.team || (this.ff && t.team < 2); }
   bulletHit(by, t, dmg, w, zone, dist) { if (!by || !this.canHurt(by, t)) return; if (by.local) { if (by.team === t.team) this.ui.friendly(t); else this.ui.hit(zone === 2, false); } if (this.auth) this.hurt(t, dmg, by, w, zone); else if (by.local) this.net.toHost({ e: 'claim', i: t.id, d: Math.round(dmg), w, z: zone, r: Math.round(dist) }); }
   hurt(t, dmg, by, w, zone = 1, dir) {
     if (!this.auth || !t.alive || t.spawnGrace > 0 || this.match.phase === 'end' || !this.canHurt(by, t)) return;
-    if (by && by !== t && by.team === t.team) { if (by.tks >= 3) { t = by; if (t.spawnGrace > 0) return; } else if (!by.human && t.human) dmg *= 0.5; } // three of your own down: from then on it comes back at you
+    if (by && by !== t && by.team === t.team && !by.human && t.human) dmg *= 0.5;
     const n = this.time, cut = !NOCUT.has(w); if (t.armor > 0 && zone === 1) { const s = Math.min(t.armor, dmg * 0.55); t.armor -= s; dmg -= s; } t.hp -= dmg; t.lastHurt = n; if (t.flT > 0.18) t.flT = 0; if (by) { t.lastBy = by.id; t.brain?.hurt(by); if (by !== t) { const h = (t.hits ||= {})[by.id] ||= [0, 0]; h[0] = n; h[1] += dmg; } }
     if (cut && dmg > 12 && n - t.wndT > 0.12) { t.wndT = n; t.bleed = Math.min(WOUNDS, t.bleed + (dmg > 55 ? 2 : 1)); } // one hole, one wound; a blast of pellets is still one
     if (cut) { t.shock = Math.max(0, t.shock - (n - t.shockT) * SHOCK.fade) + dmg; t.shockT = n; if (t.hp > 0 && dmg >= SHOCK.hit && t.shock >= SHOCK.sum && n >= t.downN && t.veh < 0) { t.downT = SHOCK.down; t.downN = n + SHOCK.again; this.audio.at('flesh', t.rx, t.ry + 0.6, t.rz, 0.7, 6, 40); } }

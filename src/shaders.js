@@ -26,8 +26,8 @@ uniform vec3 uSunDir,uSunCol,uSkyCol,uGndCol,uFogCol,uEye;
 uniform mat4 uShadowMat;
 float hash21(vec2 p){ p=fract(p*vec2(123.34,456.21)); p+=dot(p,p+45.32); return fract(p.x*p.y); }
 float vnoise(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(hash21(i),hash21(i+vec2(1,0)),f.x),mix(hash21(i+vec2(0,1)),hash21(i+vec2(1,1)),f.x),f.y); }
-float cloudField(vec2 p){ return vnoise(p)*.58+vnoise(p*2.03+vec2(7.1,3.7))*.29+vnoise(p*4.1+vec2(13.2,8.4))*.13; }
-float cloudShade(vec3 wp){ if(uCloud<.12) return 1.; vec2 p=wp.xz*.0032+uWindV*uTime*.00055; float n=cloudField(p); float cover=smoothstep(.48-uCloud*.20,.72-uCloud*.12,n); float strength=mix(.08,.42,clamp((uCloud-.12)/.88,0.,1.)); return 1.-cover*strength; }
+float cloudField(vec2 p){ return vnoise(p)*.67+vnoise(p*1.72+vec2(7.1,3.7))*.24+vnoise(p*3.15+vec2(13.2,8.4))*.09; }
+float cloudShade(vec3 wp){ if(uCloud<.12) return 1.; vec2 p=wp.xz*.00235+uWindV*uTime*.00042; float n=cloudField(p); float cover=smoothstep(.46-uCloud*.24,.70-uCloud*.18,n); float strength=mix(.12,.56,clamp((uCloud-.12)/.88,0.,1.)); return 1.-cover*strength; }
 `;
 export const FRAG = COMMON + /* glsl */`
 uniform sampler2DShadow uShadowMap;

@@ -674,7 +674,7 @@ body > .ar-intro > .ar-hand {
   bottom:-12vh !important;
   width:clamp(150px,22vw,285px) !important;
   height:62vh !important;
-  opacity:0 !important;
+  opacity:0;
   visibility:visible !important;
   pointer-events:none !important;
   transform-origin:50% 100% !important;

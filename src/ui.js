@@ -96,6 +96,11 @@ export class UI {
     this.screens.querySelector('.ar-skip').onclick = finish;
     this.screens.onkeydown = (e) => { if (e.code === 'Enter' || e.code === 'Space') { e.preventDefault(); finish(); } };
     this.screens.querySelector('.ar-skip').focus({ preventScroll: true });
+    // Force a style/layout pass so the entrance animations reliably start
+    // after the overlay is attached, including immediately after a spawn.
+    const overlay = this.screens.querySelector('.ar-intro');
+    void overlay.offsetWidth;
+    requestAnimationFrame(() => overlay.classList.add('playing'));
     setTimeout(finish, 5200);
   }
   showMenu(err) {

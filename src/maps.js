@@ -69,6 +69,22 @@ export const MAPS = {
     biome: () => [0, 0],
     relief: (x, z, base) => 15 + base * 0.12 + 1.8 * Math.sin(x * 0.025) * Math.cos(z * 0.022) + 3 * bump(x, z, 0, 0, 18000),
   },
+  terminal: {
+    name: 'Container Terminal', note: 'Tight lanes, cargo stacks and loading sheds', seed: 67, windy: 0.7, snowL: [-4000, -4100], sun: [0.55, 0.62, 0.35], rocks: 0.12, wood: -0.25, leaf: 0.08,
+    sites: [
+      { id: 'base0', b: 'checkpoint', name: 'Viper Gate', x: -118, z: 0, r: 30 },
+      { id: 'base1', b: 'checkpoint', name: 'Raven Gate', x: 118, z: 0, r: 30 },
+      { id: 'yard', b: 'factory', name: 'Container Exchange', x: 0, z: 0, r: 48, sector: 0 },
+      { id: 'north', b: 'depot', name: 'North Loading Shed', x: 0, z: -82, r: 23 },
+      { id: 'south', b: 'depot', name: 'South Freight Shed', x: 0, z: 82, r: 23 },
+      { id: 'west', b: 'bunker', name: 'West Cargo Store', x: -76, z: -62, r: 20 },
+      { id: 'east', b: 'cabin', name: 'East Cargo Store', x: 76, z: 62, r: 20 },
+    ],
+    roads: [['base0', 'yard'], ['base1', 'yard'], ['yard', 'north'], ['yard', 'south'], ['north', 'west'], ['south', 'east'], ['west', 'yard'], ['east', 'yard'], ['north', 'east'], ['south', 'west']],
+    militia: [], ext: ['yard'], cars: [], shots: [[-42, -18, 7, 38, 18, 7], [0, -44, 6, 0, 42, 6]], stage: [0, 0],
+    biome: () => [0, 0],
+    relief: (x, z, base) => 15 + base * 0.08 + 1.2 * Math.sin(x * 0.021) * Math.cos(z * 0.024),
+  },
 };
 export const MAP_IDS = Object.keys(MAPS);
 

@@ -754,3 +754,14 @@ body > .ar-intro.playing > .ar-hand-right {
 body > .ar-intro {
   background:rgba(2,8,13,.22) !important;
 }
+
+
+/* Match-start countdown */
+#match-countdown{position:fixed;inset:0;z-index:18;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.35rem;background:radial-gradient(ellipse at center,rgba(5,12,15,.22),rgba(5,9,11,.54));pointer-events:none;text-align:center;color:var(--ink);text-shadow:0 3px 18px rgba(0,0,0,.9)}
+#match-countdown .mc-label{font:600 1.15rem var(--f);letter-spacing:.28em;color:var(--mk)}
+#match-countdown strong{font:400 clamp(8rem,22vw,18rem)/.95 var(--s);letter-spacing:-.04em}
+#match-countdown .mc-foot{font:600 1rem var(--f);letter-spacing:.35em;color:var(--dim)}
+#match-countdown.mc-pop strong{animation:mc-pop .42s cubic-bezier(.2,.8,.2,1)}
+#match-countdown.mc-out{opacity:0;transition:opacity .22s}
+@keyframes mc-pop{0%{opacity:.35;transform:scale(1.28)}100%{opacity:1;transform:scale(1)}}
+@media(prefers-reduced-motion:reduce){#match-countdown.mc-pop strong{animation:none}}

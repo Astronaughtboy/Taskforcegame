@@ -329,12 +329,12 @@ export class Player {
       for (const m of [V.hr, V.hl, V.hlp, V.sr, V.sl]) m.visible = false;
       if (V.arms) {
         // Reach immediately, hold the outer temples while the optics power on, then lower.
-        this.glassesT = Math.min(1, (this.glassesT || 0) + dt / 2.8);
+        this.glassesT = Math.min(1, (this.glassesT || 0) + dt / 3.35);
         const k = this.glassesT;
-        const reach = smooth(0, 0.22, k) * (1 - smooth(0.70, 0.90, k));
+        const reach = smooth(0.08, 0.48, k) * (1 - smooth(0.76, 0.90, k));
         // The palm surfaces face the player/camera while the fingertips reach the glasses' outer temples.
-        const poseL = lie([-0.12, 0, 1], [0, 1, 0], true);
-        const poseR = lie([0.12, 0, 1], [0, 1, 0], false);
+        const poseL = lie([-0.12, 0, 1], [0, 1, 0], true).multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), Math.PI / 2));
+        const poseR = lie([0.12, 0, 1], [0, 1, 0], false).multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), -Math.PI / 2));
         const left = V.arms.l, right = V.arms.r;
         if (left.m.parent !== V.rig) V.rig.add(left.m);
         if (right.m.parent !== V.rig) V.rig.add(right.m);

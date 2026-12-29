@@ -266,12 +266,15 @@ export class Player {
       const z = this.zero, u = _up.set(0, 1, 0).applyQuaternion(this.aimQ), k = z ? lift(w, z, a.pitch) : 0, ck = Math.cos(k), sk = Math.sin(k);
       const ax = f.x * ck + u.x * sk, ay = f.y * ck + u.y * sk, az = f.z * ck + u.z * sk;
       // The camera defines the intended point of aim; the muzzle-to-point vector defines the shot.
-      const range = z > 0 ? z : 1000, aim = _v.set(ax, ay, az).multiplyScalar(range).add(c.position);
+      const range = z > 0 ? z : 1000;
+      // Save the sight-line target as scalar coordinates before reusing the shared scratch vector.
+      const tx = c.position.x + ax * range, ty = c.position.y + ay * range, tz = c.position.z + az * range;
       const V = this.vm, G = V.E;
       V.rig.updateMatrixWorld(true); V.gun.updateMatrixWorld(true);
       const muzzle = _v.set(G.m.muzzle[0], G.m.muzzle[1], V.muzZ).applyMatrix4(V.gun.matrixWorld);
-      const dir = aim.sub(muzzle).normalize();
-      g.fire(a, slot.w, muzzle.x, muzzle.y, muzzle.z, dir.x, dir.y, dir.z, spread);
+      const dx = tx - muzzle.x, dy = ty - muzzle.y, dz = tz - muzzle.z;
+      const len = Math.hypot(dx, dy, dz) || 1;
+      g.fire(a, slot.w, muzzle.x, muzzle.y, muzzle.z, dx / len, dy / len, dz / len, spread);
     } const n = Math.floor(this.shots), R = Math.random, low = w.bipod && a.stance && this.moveSpd < 0.4 ? 0.45 : 1, rs = st * low * lerp(1, 0.88, ad) * this.s.recoil * 0.0215; this.shots = n + 1; this.cyc = 0;
     this.kp += w.kick * (n ? Math.max(0.52, 1.14 - n * 0.055) : 1.34) * (0.9 + R() * 0.2) * rs; this.ky -= w.side * (w.pat[0] * Math.min(n / 3, 1.2) + Math.sin(n * w.pat[1]) * 0.85 + (R() - 0.5) * 0.7) * rs;
     const vm = this.vm, kk = Math.min(w.kick, 3.6); vm.kz += 0.017 + kk * 0.0135; vm.kv += kk * 0.4; vm.kr += (R() - 0.5) * 0.03 * (0.6 + kk); vm.ksv = (vm.ksv || 0) + (R() - 0.5) * kk * 0.16; vm.flT = w.quiet ? 0 : w.hide ? 0.012 : 0.035; vm.boltT = 1; this.shake = Math.min(this.shake + kk * 0.0021, 0.022);

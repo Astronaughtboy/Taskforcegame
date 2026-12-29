@@ -1,7 +1,7 @@
 // The local player: input, movement feel, inventory, and the first-person weapon.
 import * as THREE from 'three';
 import { clamp, damp, lerp, smooth, wrapPi, SURF, CAL, L } from './core.js';
-import { WEAPONS, W_IDX, KNIFE, gunModel, handModel, Parts, M } from './weapons.js';
+import { WEAPONS, W_IDX, KNIFE, fireModesFor, gunModel, handModel, Parts, M } from './weapons.js';
 import { attModel, attPlace, sightOf, gripOf, hasPart, fitTrim, fitZ, REAL_FIT, MUZZLE_L, SHOWN, CANT } from './parts.js';
 import { vary, holdFor, baseOf } from './vary.js';
 import { SLOTS, attOf, packAtt, optName, statsFor, savedAtt, fixAtt, attNames, CAMOS, GLOVES, lookOf } from './kit.js';
@@ -17,7 +17,7 @@ import { HOLDS } from './holds.js';
 /** Rounds of the second kind carried for a gun, if it takes one: two magazines at the start, three at most. */
 export const spareOf = (w, t, n = 2) => (attOf(t)[10] ? statsFor(w, t).mag * n : 0);
 const topUp = (s) => { s.res2 = Math.min(spareOf(s.w, s.t, 3), (s.res2 || 0) + spareOf(s.w, s.t, 1)); }, RING = [['zoomIn', 1], ['zoomOut', -1]];
-export const KEYS = { fwd: 'KeyW', back: 'KeyS', left: 'KeyA', right: 'KeyD', sprint: 'ShiftLeft', jump: 'Space', crouch: 'KeyC', prone: 'KeyZ', leanL: 'KeyQ', leanR: 'KeyE', use: 'KeyF', reload: 'KeyR', ammo: 'KeyK', frag: 'KeyG', smoke: 'KeyH', charge: 'KeyB', heal: 'KeyX', plate: 'KeyV', w1: 'Digit1', w2: 'Digit2', w3: 'Digit3', w4: 'Digit4', orders: 'KeyT', map: 'KeyM', score: 'Tab', ping: 'KeyY', zoom: 'KeyN', look: 'AltLeft', sight: 'Backquote', zeroUp: 'PageUp', zeroDn: 'PageDown', zoomIn: 'Equal', zoomOut: 'Minus', eat: 'KeyJ', shop: 'KeyU', bags: 'Digit5', wall: 'Digit6', light: 'KeyL' };
+export const KEYS = { fwd: 'KeyW', back: 'KeyS', left: 'KeyA', right: 'KeyD', sprint: 'ShiftLeft', jump: 'Space', crouch: 'KeyC', prone: 'KeyZ', leanL: 'KeyQ', leanR: 'KeyE', use: 'KeyF', reload: 'KeyR', ammo: 'KeyK', frag: 'KeyG', smoke: 'KeyH', charge: 'KeyB', heal: 'KeyX', plate: 'KeyV', w1: 'Digit1', w2: 'Digit2', w3: 'Digit3', w4: 'Digit4', orders: 'KeyT', map: 'KeyM', score: 'Tab', ping: 'KeyY', zoom: 'KeyN', look: 'AltLeft', sight: 'Backquote', zeroUp: 'PageUp', zeroDn: 'PageDown', zoomIn: 'Equal', zoomOut: 'Minus', eat: 'KeyJ', shop: 'KeyU', bags: 'Digit5', wall: 'Digit6', light: 'KeyL', mode: 'KeyP' };
 const short = (k) => KEYS[k].replace(/^(Key|Digit)/, '');
 export class Input {
   constructor(el) {
@@ -147,8 +147,8 @@ class ViewModel {
 }
 
 export class Player {
-  constructor(game, input, settings) { this.g = game; this.i = input; this.s = settings; this.a = null; this.vm = new ViewModel(); this.kn = [0, 0, 0]; this.elL = new THREE.Vector3(); this.elR = new THREE.Vector3(); this.rl = { a: 0, b: 0, u: 0, drop: 0, rot: 0, pull: 0, dz: 0, x: 0, y: 0, z: 0, tip: 0, tap: 0, hb: null, D: MAGOUT, T: MAGOUT, m: null, at: [0, 0, 0] }; this.cam = new THREE.PerspectiveCamera(72, 1, 0.08, 1500); this.cam.rotation.order = 'YXZ'; this.eyeY = 1.64; this.ads = 0; this.lean = 0; this.stam = 1; this.recP = 0; this.recY = 0; this.shake = 0; this.inv = null; this.start = 1; this.busy = null; this.fireBuf = 0; this.roll = 0; this.landK = 0; this.hurtK = 0; this.moveSpd = 0; this.dist = 0; this.spec = null; this.prompt = null; this.fovK = 0; this.lkY = this.lkP = 0; this.zk = 0; this.zNow = 1; this.hid = false; this.hidT = 0; this.aimQ = new THREE.Quaternion(); this.needs = new Needs(); this.air = { dry: 0, snow: 0, rain: 0, wind: 0, roof: false }; this.airT = 0; }
-  equip(primary, side) { const mk = (w) => { const t = savedAtt(this.s, w), q = statsFor(w, t); return { w, t, mag: q.mag, res: q.res, res2: spareOf(w, t) }; }; this.inv = { slots: [mk(primary), null, mk(side ?? W_IDX.p9), { w: KNIFE, t: 0, mag: 0, res: 0 }], cur: 0, frag: 1, smoke: 1, charge: 0, med: 1, plate: 0, food: 0, bags: 1, wall: 0 }; this.needs.reset(this.a.deaths > 0 && this.g.match.modeId !== 'short'); this.next = 0; this.cut = null; this.lkY = this.lkP = this.zk = 0; this.zNow = 1; this.raise = 0; this.busy = null; this.swapTo = -1; this.recP = this.recY = this.kp = this.ky = 0; this.shots = 0; this.cyc = 9; this.ads = 0; this.stam = 1; this.then = null; this.thenT = 0; this.slow = this.spent = false; this.a.look = this.s.look; this.wield(); }
+  constructor(game, input, settings) { this.g = game; this.i = input; this.s = settings; this.a = null; this.vm = new ViewModel(); this.kn = [0, 0, 0]; this.elL = new THREE.Vector3(); this.elR = new THREE.Vector3(); this.rl = { a: 0, b: 0, u: 0, drop: 0, rot: 0, pull: 0, dz: 0, x: 0, y: 0, z: 0, tip: 0, tap: 0, hb: null, D: MAGOUT, T: MAGOUT, m: null, at: [0, 0, 0] }; this.cam = new THREE.PerspectiveCamera(72, 1, 0.08, 1500); this.cam.rotation.order = 'YXZ'; this.eyeY = 1.64; this.ads = 0; this.lean = 0; this.stam = 1; this.recP = 0; this.recY = 0; this.shake = 0; this.inv = null; this.start = 1; this.busy = null; this.fireBuf = 0; this.burstLeft = 0; this.roll = 0; this.landK = 0; this.hurtK = 0; this.moveSpd = 0; this.dist = 0; this.spec = null; this.prompt = null; this.fovK = 0; this.lkY = this.lkP = 0; this.zk = 0; this.zNow = 1; this.hid = false; this.hidT = 0; this.aimQ = new THREE.Quaternion(); this.needs = new Needs(); this.air = { dry: 0, snow: 0, rain: 0, wind: 0, roof: false }; this.airT = 0; }
+  equip(primary, side) { const mk = (w) => { const t = savedAtt(this.s, w), q = statsFor(w, t); return { w, t, mag: q.mag, res: q.res, res2: spareOf(w, t) }; }; this.inv = { slots: [mk(primary), null, mk(side ?? W_IDX.p9), { w: KNIFE, t: 0, mag: 0, res: 0 }], cur: 0, frag: 1, smoke: 1, charge: 0, med: 1, plate: 0, food: 0, bags: 1, wall: 0 }; this.needs.reset(this.a.deaths > 0 && this.g.match.modeId !== 'short'); this.next = 0; this.burstLeft = 0; this.cut = null; this.lkY = this.lkP = this.zk = 0; this.zNow = 1; this.raise = 0; this.busy = null; this.swapTo = -1; this.recP = this.recY = this.kp = this.ky = 0; this.shots = 0; this.cyc = 9; this.ads = 0; this.stam = 1; this.then = null; this.thenT = 0; this.slow = this.spent = false; this.a.look = this.s.look; this.wield(); }
   /** What the sights are set to, metres; 0 for things that are not aimed that way. */
   /** How far the ring on this scope is turned; other sights only have the one power. */
   get power() { const w = this.wep, z = this.slot.zx; return w.zr ? clamp(z || w.zoom, w.zr[0], w.zr[1]) : w.zoom; }
@@ -215,9 +215,25 @@ export class Player {
       if (this.asked('eat') && !this.busy) { const N = this.needs; if (!inv.food) g.ui.toast('No water or rations. Buy some, or search a post'); else if (Math.min(N.water, N.food, N.warm) < 90) { this.act('eat', 2.4); g.audio.ui2('cloth', 0.6); } }
       if (!riding) for (const k of ['bags', 'wall']) if (this.asked(k) && !this.busy) this.dig(k); if (this.asked('plate') && inv.plate > 0 && a.armor < MAXARMOR && !this.busy) { this.act('plate', 2.0); g.audio.ui2('cloth', 0.6); }
       for (const [k, n] of [['frag', 'frag'], ['smoke', 'smoke'], ['charge', 'charge']]) if (i.pressed(k) && inv[n] > 0 && this.busy?.kind !== 'throw') { this.cancel(); this.act('throw', 0.8, n); g.audio.ui2('pin', 0.5); }
-      if (i.mbHit[0]) this.fireBuf = Math.max(this.fireBuf, this.swapTo >= 0 || this.raise < 0.95 ? 0.7 : 0.14); else this.fireBuf -= dt; const trig = (w.auto && i.mb[0]) || this.fireBuf > 0; if (trig && this.busy?.kind === 'reload' && slot.mag > 0 && w.tube) this.cancel();
+      const modes = fireModesFor(w), mode = modes.includes(slot.fireMode) ? slot.fireMode : (w.auto ? 'auto' : 'semi');
+      if (i.pressed('mode') && modes.length > 1 && !this.busy) {
+        const at = modes.indexOf(mode); slot.fireMode = modes[(at + 1) % modes.length];
+        this.fireBuf = 0; this.burstLeft = 0; g.audio.ui2('ui', 0.45);
+      }
+      if (i.mbHit[0]) {
+        this.fireBuf = Math.max(this.fireBuf, this.swapTo >= 0 || this.raise < 0.95 ? 0.7 : 0.14);
+        if (mode === 'burst' && this.burstLeft <= 0) this.burstLeft = 3;
+      } else this.fireBuf -= dt;
+      const trig = (mode === 'auto' && i.mb[0]) || (mode === 'burst' && this.burstLeft > 0) || this.fireBuf > 0;
+      if (trig && this.busy?.kind === 'reload' && slot.mag > 0 && w.tube) this.cancel();
       if (w.melee) { const cut = i.mb[0] || this.fireBuf > 0; if ((cut || i.mb[2] || i.mbHit[2]) && this.next <= 0 && !this.cut && !this.busy && this.raise >= 0.9 && this.swapTo < 0) { if (riding) this.swap(0); else this.strike(!cut); } }
-      else if (trig && this.next <= 0 && !this.busy && this.raise >= 0.95 && this.swapTo < 0 && !sprint) { if (slot.mag > 0) { this.shoot(w, slot); if (w.auto) this.fireBuf = 0; } else if (i.mbHit[0]) g.audio.ui2('dry', 0.7); }
+      else if (trig && this.next <= 0 && !this.busy && this.raise >= 0.95 && this.swapTo < 0 && !sprint) {
+        if (slot.mag > 0) {
+          this.shoot(w, slot);
+          if (mode === 'auto') this.fireBuf = 0;
+          if (mode === 'burst') { this.burstLeft = Math.max(0, this.burstLeft - 1); if (!this.burstLeft) this.fireBuf = 0; }
+        } else if (i.mbHit[0]) { this.burstLeft = 0; g.audio.ui2('dry', 0.7); }
+      }
       if (!riding) this.interact();
       // Somebody on our side under the sight, checked ten times a second.
       this.ffT = (this.ffT || 0) - dt; if (this.ffT <= 0) { this.ffT = 0.1; const c = this.cam.position, cp = Math.cos(a.pitch); this.friend = g.friendAt(a, c.x, c.y, c.z, -Math.sin(a.yaw) * cp, Math.sin(a.pitch), -Math.cos(a.yaw) * cp); }

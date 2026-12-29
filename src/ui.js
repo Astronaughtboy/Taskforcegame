@@ -182,8 +182,9 @@ export class UI {
     this.el.dead.hidden = true; this.vig = 0; this.last.dead = null;
     if (!this.glassesIntroShown) {
       this.glassesIntroShown = true;
-      if (this.g.entering) this.pendingGlassesIntro = true;
-      else this.startPendingGlassesIntro(true);
+      // The first actor is deployed before enter() begins, so never start the
+      // glasses animation here. Game.enter() starts it after the loading cover is gone.
+      this.pendingGlassesIntro = true;
     } else {
       this.hud.hidden = false; this.hud.classList.remove('off');
     }

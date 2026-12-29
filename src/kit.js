@@ -5,7 +5,7 @@ import { WEAPONS } from './weapons.js';
 // ------------------------------------------------------------- attachments
 const scale = (o) => (w) => { for (const k in o) w[k] *= o[k]; };
 /** A sight picture: how much it magnifies and what is drawn. `cant`: the rifle rolls to use it. */
-const see = (zoom, dot = 0, scope = 0, cant = 0, lens = 0) => ({ zoom, dot, scope, cant, lens, zr: null });
+const see = (zoom, dot = 0, scope = 0, cant = 0, lens = 0, reticle = '') => ({ zoom, dot, scope, cant, lens, reticle, zr: null });
 /** Glass with a zoom ring: how far it turns out and in, and the numbers printed at each end. */
 const ring = (m, lo, hi, a, b) => { m.zr = [lo, hi, a, b]; return m; }, RINGS = { lr338: [3.9, 9, 5, 12], kv98: [2.6, 7.7, 3.5, 10], hs50: [3.8, 9, 5, 12], sa50: [3.1, 9, 4, 12] };
 export const powerOf = (r, z) => { const p = r[2] + (r[3] - r[2]) * (z - r[0]) / (r[1] - r[0]); return (p < 9.95 ? p.toFixed(1).replace('.0', '') : Math.round(p)) + 'x'; };
@@ -15,14 +15,14 @@ export const SLOTS = [
     { name: 'Iron sights', n: 'Nothing in the way' },
     { name: 'Tube red dot', n: 'Clear, fast sight picture', g: 200, f: (w) => { w.modes = [see(Math.max(w.zoom, 1.3), 1)]; } },
     { name: 'Holographic', n: 'Wide window, ring and dot', g: 290, f: (w) => { w.modes = [see(Math.max(w.zoom, 1.5), 2)]; w.adsT *= 1.04; } },
-    { name: 'Prism 3x', n: 'Etched 3x sight, slower to raise', g: 330, f: (w) => { w.modes = [see(2.8, 0, 2)]; w.adsT *= 1.2; w.ads *= 0.7; } },
-    { name: 'Scope 3-9x', n: 'Zooms for long range, poor up close', g: 640, f: (w) => { w.modes = [ring(see(4.6, 0, 1), 2.3, 6.9, 3, 9)]; w.adsT *= 1.34; w.ads *= 0.45; w.hip *= 1.1; } },
+    { name: 'Prism 3x', n: 'Etched 3x sight, slower to raise', g: 330, f: (w) => { w.modes = [see(2.8, 0, 2, 0, 0, 'acog')]; w.adsT *= 1.2; w.ads *= 0.7; } },
+    { name: 'Scope 3-9x', n: 'Zooms for long range, poor up close', g: 640, f: (w) => { w.modes = [ring(see(4.6, 0, 1, 0, 0, 'sniper'), 2.3, 6.9, 3, 9)]; w.adsT *= 1.34; w.ads *= 0.45; w.hip *= 1.1; } },
     { name: 'Micro dot', n: 'The lightest dot, on a riser', g: 105, f: (w) => { w.modes = [see(Math.max(w.zoom, 1.25), 1)]; w.adsT *= 0.97; } },
     { name: 'Open reflex', n: 'Single lens, nothing to look through', g: 60, f: (w) => { w.modes = [see(Math.max(w.zoom, 1.2), 1)]; w.adsT *= 0.95; w.ads *= 1.06; } },
-    { name: 'Holographic + 3x', n: 'Magnifier flips in and out', g: 590, f: (w) => { w.modes = [see(Math.max(w.zoom, 1.5), 2), see(3, 2, 2, 0, 1)]; w.adsT *= 1.1; } },
-    { name: 'Combat 4x', n: 'Fixed 4x with drop marks', g: 435, f: (w) => { w.modes = [see(3.6, 0, 2)]; w.adsT *= 1.24; w.ads *= 0.6; } },
-    { name: 'Variable 1-6x', n: 'Zooms from near to far, heavy', g: 730, f: (w) => { w.modes = [see(1.35, 1, 2, 0, 2), ring(see(4.6, 0, 1, 0, 1), 1.9, 4.6, 2, 6)]; w.adsT *= 1.26; w.ads *= 0.62; } },
-    { name: 'Side-mount 4x', n: 'Clamps to the receiver, irons stay clear', g: 580, f: (w) => { w.modes = [see(3.4, 0, 1), see(w.zoom)]; w.adsT *= 1.22; w.ads *= 0.6; } },
+    { name: 'Holographic + 3x', n: 'Magnifier flips in and out', g: 590, f: (w) => { w.modes = [see(Math.max(w.zoom, 1.5), 2), see(3, 2, 2, 0, 1, 'acog')]; w.adsT *= 1.1; } },
+    { name: 'Combat 4x', n: 'Fixed 4x with drop marks', g: 435, f: (w) => { w.modes = [see(3.6, 0, 2, 0, 0, 'acog')]; w.adsT *= 1.24; w.ads *= 0.6; } },
+    { name: 'Variable 1-6x', n: 'Zooms from near to far, heavy', g: 730, f: (w) => { w.modes = [see(1.35, 1, 2, 0, 2), ring(see(4.6, 0, 1, 0, 1, 'sniper'), 1.9, 4.6, 2, 6)]; w.adsT *= 1.26; w.ads *= 0.62; } },
+    { name: 'Side-mount 4x', n: 'Clamps to the receiver, irons stay clear', g: 580, f: (w) => { w.modes = [see(3.4, 0, 1, 0, 0, 'sniper'), see(w.zoom)]; w.adsT *= 1.22; w.ads *= 0.6; } },
     { name: 'Side-mount dot', n: 'Clamps to the receiver, small bright dot', g: 380, f: (w) => { w.modes = [see(Math.max(w.zoom, 1.25), 1)]; w.adsT *= 1.02; } }] },
   { k: 'muzzle', name: 'Muzzle', opts: [
     { name: 'Factory', n: 'As it left the factory' },
@@ -147,7 +147,7 @@ const statC = new Map();
 /** A weapon with its attachments worked in. Cached, so it costs a lookup. modes: its sight pictures, one sheet of numbers each. */
 export function statsFor(w, n = 0) {
   const k = n * 64 + w; let s = statC.get(k); if (s) return s; if (statC.size > 2000) statC.clear();
-  s = { ...WEAPONS[w], pen: 1 }; s.modes = [see(s.zoom, 0, s.scope || 0)]; if (RINGS[s.id]) ring(s.modes[0], ...RINGS[s.id]); let g = 0; attOf(n).forEach((v, i) => { const o = SLOTS[i].opts[v]; g += o.g || 0; o.f?.(s); });
+  s = { ...WEAPONS[w], pen: 1 }; s.modes = [see(s.zoom, 0, s.scope || 0, 0, 0, s.cls === 'sr' ? 'sniper' : s.cls === 'dmr' ? 'marksman' : '')]; if (RINGS[s.id]) ring(s.modes[0], ...RINGS[s.id]); let g = 0; attOf(n).forEach((v, i) => { const o = SLOTS[i].opts[v]; g += o.g || 0; o.f?.(s); });
   s.kg = KG[s.id] + g / 1000; const over = g / 1000 / Math.sqrt(KG[s.id] / 3); s.adsT *= 1 + 0.07 * over; s.move *= 1 - 0.014 * over;
   const m = s.modes; s.modes = null; const sheets = m.map((o, i) => Object.assign(i ? { ...s } : s, o, { mode: i })); for (const o of sheets) o.modes = sheets;
   statC.set(k, s); return s;

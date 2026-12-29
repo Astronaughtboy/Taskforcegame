@@ -757,7 +757,7 @@ body > .ar-intro {
 
 
 /* Match-start countdown */
-#match-countdown{position:fixed;inset:0;z-index:18;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.35rem;background:radial-gradient(ellipse at center,rgba(5,12,15,.22),rgba(5,9,11,.54));pointer-events:none;text-align:center;color:var(--ink);text-shadow:0 3px 18px rgba(0,0,0,.9)}
+#match-countdown{position:fixed;inset:10vh auto auto 5vw;z-index:18;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.2rem;padding:1rem 1.35rem;background:linear-gradient(135deg,rgba(5,12,15,.62),rgba(5,9,11,.24));border:1px solid rgba(130,205,218,.28);border-radius:10px;pointer-events:none;text-align:center;color:var(--ink);text-shadow:0 3px 18px rgba(0,0,0,.9);backdrop-filter:blur(5px)}
 #match-countdown .mc-label{font:600 1.15rem var(--f);letter-spacing:.28em;color:var(--mk)}
 #match-countdown strong{font:400 clamp(8rem,22vw,18rem)/.95 var(--s);letter-spacing:-.04em}
 #match-countdown .mc-foot{font:600 1rem var(--f);letter-spacing:.35em;color:var(--dim)}
@@ -765,3 +765,5 @@ body > .ar-intro {
 #match-countdown.mc-out{opacity:0;transition:opacity .22s}
 @keyframes mc-pop{0%{opacity:.35;transform:scale(1.28)}100%{opacity:1;transform:scale(1)}}
 @media(prefers-reduced-motion:reduce){#match-countdown.mc-pop strong{animation:none}}
+
+@media(max-width:700px){#match-countdown{top:7vh;left:4vw;padding:.65rem .9rem}#match-countdown strong{font-size:clamp(5rem,18vw,9rem)}}

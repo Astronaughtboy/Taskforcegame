@@ -85,8 +85,6 @@ export class UI {
           <div class="ar-lens right"><span class="ar-lens-ui"><b>HUD</b><i></i><em>----</em></span></div>
         </div>
       </div>
-      <div class="ar-hand ar-hand-left" aria-hidden="true"><i></i></div>
-      <div class="ar-hand ar-hand-right" aria-hidden="true"><i></i></div>
       <div class="ar-scanline"></div>
       <div class="ar-status"><i></i><span>OPTICS INITIALIZING</span><b>---</b></div>
       <button class="ar-skip" type="button">SKIP INTRO <kbd>ENTER</kbd></button>

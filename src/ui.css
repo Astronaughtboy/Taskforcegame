@@ -719,22 +719,24 @@ body > .ar-intro.playing > .ar-hand-right {
   animation:ar-arm-right-visible 3.45s .05s cubic-bezier(.2,.72,.18,1) both !important;
 }
 @keyframes ar-arm-left-visible {
-  0% { opacity:0;transform:translate3d(-8vw,34vh,0) rotate(18deg) scale(.88); }
+  /* Left hand stays on the left and reaches only the left glasses temple. */
+  0% { opacity:0;transform:translate3d(-3vw,34vh,0) rotate(12deg) scale(.88); }
   12% { opacity:1; }
-  38% { opacity:1;transform:translate3d(5vw,-13vh,0) rotate(22deg) scale(1); }
-  52% { opacity:1;transform:translate3d(8vw,-17vh,0) rotate(27deg) scale(1); }
-  76% { opacity:1;transform:translate3d(8vw,-17vh,0) rotate(27deg) scale(1); }
-  90% { opacity:.9;transform:translate3d(3vw,-7vh,0) rotate(14deg) scale(.98); }
-  100% { opacity:0;transform:translate3d(-5vw,30vh,0) rotate(-8deg) scale(.9); }
+  38% { opacity:1;transform:translate3d(2vw,-13vh,0) rotate(10deg) scale(1); }
+  52% { opacity:1;transform:translate3d(4vw,-17vh,0) rotate(8deg) scale(1); }
+  76% { opacity:1;transform:translate3d(4vw,-17vh,0) rotate(8deg) scale(1); }
+  90% { opacity:.9;transform:translate3d(2vw,-7vh,0) rotate(5deg) scale(.98); }
+  100% { opacity:0;transform:translate3d(-3vw,30vh,0) rotate(-8deg) scale(.9); }
 }
 @keyframes ar-arm-right-visible {
-  0% { opacity:0;transform:translate3d(8vw,34vh,0) rotate(-18deg) scale(.88); }
+  /* Right hand stays on the right and reaches only the right glasses temple. */
+  0% { opacity:0;transform:translate3d(3vw,34vh,0) rotate(-12deg) scale(.88); }
   12% { opacity:1; }
-  38% { opacity:1;transform:translate3d(-5vw,-13vh,0) rotate(-22deg) scale(1); }
-  52% { opacity:1;transform:translate3d(-8vw,-17vh,0) rotate(-27deg) scale(1); }
-  76% { opacity:1;transform:translate3d(-8vw,-17vh,0) rotate(-27deg) scale(1); }
-  90% { opacity:.9;transform:translate3d(-3vw,-7vh,0) rotate(-14deg) scale(.98); }
-  100% { opacity:0;transform:translate3d(5vw,30vh,0) rotate(8deg) scale(.9); }
+  38% { opacity:1;transform:translate3d(-2vw,-13vh,0) rotate(-10deg) scale(1); }
+  52% { opacity:1;transform:translate3d(-4vw,-17vh,0) rotate(-8deg) scale(1); }
+  76% { opacity:1;transform:translate3d(-4vw,-17vh,0) rotate(-8deg) scale(1); }
+  90% { opacity:.9;transform:translate3d(-2vw,-7vh,0) rotate(-5deg) scale(.98); }
+  100% { opacity:0;transform:translate3d(3vw,30vh,0) rotate(8deg) scale(.9); }
 }
 @media (max-width:700px) {
   body > .ar-intro > .ar-hand { width:34vw !important;height:55vh !important; }

@@ -148,3 +148,40 @@ const SEAT = { frag: [0.034, -0.02, 0, Math.PI / 2, 0, 0], smoke: [0.031, -0.022
   // goggles sit across the palm, lenses facing away from the player
   goggles: [0.0, -0.01, 0.02, 0, Math.PI / 2, 0],
 };
+
+export class Acts {
+  constructor(parent, mat) { this.parent = parent; this.mat = mat; this.kind = null; this.k = 0; this.fx = 0; this.what = 'frag'; this.lo = 0; this.h = { r: { w: 0, on: 0, s: spot(), was: spot(), o: spot() }, l: { w: 0, on: 0, s: spot(), was: spot(), o: spot() } }; this.m = {}; }
+  mesh(k) { let m = this.m[k]; if (!m) { m = this.m[k] = new THREE.Mesh(prop(k), this.mat); m.frustumCulled = false; m.visible = false; this.parent.add(m); this.grown = true; } return m; }
+  /** Everything a match can call for, made ahead so that nothing is built or sent to the card in play. */
+  warm() { for (const k in MAKE) this.mesh(k); }
+  busy(s) { return this.h[s].w > 0.001; }
+  /** True while this act wants the gun out of the way. */
+  lowers(kind, k) { const A = ACTS[kind]; return !!A && !A.keep && k < A.up; }
+  hide() { for (const k in this.m) this.m[k].visible = false; this.kind = null; this.h.r.w = this.h.l.w = this.h.r.o.w = this.h.l.o.w = 0; }
+  /** This frame's act, or none. Hands leave the gun and come back at the same pace whatever cut the act short. gun: where the gun is. */
+  step(dt, kind, k, what, gun, sx, sy) {
+    const A = kind ? ACTS[kind] : null; if (A && kind !== this.kind) { if (this.h.r.w > 0.01 || this.h.l.w > 0.01) { this.fx = 1; for (const s of ['r', 'l']) { const H = this.h[s]; H.was.t.copy(H.s.t); H.was.q.copy(H.s.q); H.was.e.copy(H.s.e); H.was.a.set(H.s.a); } } this.kind = kind; } if (A) { this.k = k; if (what) this.what = what; }
+    this.fx = Math.max(0, this.fx - dt / 0.16); const C = ACTS[this.kind]; this.live = A; _q.copy(gun.quaternion).invert(); let any = false;
+    for (const s of ['r', 'l']) {
+      const H = this.h[s], on = A && A[s] && k < A.out[s]; H.w = clamp(H.w + (on ? dt / 0.13 : -dt / 0.24), 0, 1); H.on = smooth(0, 1, H.w); H.o.w = H.on; if (H.w <= 0) continue; any = true;
+      if (C && C[s]) posed(C[s], this.k, H.s); if (this.fx > 0) { const f = smooth(0, 1, this.fx); H.s.t.lerp(H.was.t, f); H.s.q.slerp(H.was.q, f); H.s.e.lerp(H.was.e, f); for (let j = 0; j < 20; j++) H.s.a[j] = lerp(H.s.a[j], H.was.a[j], f); }
+      const o = H.o; o.t.copy(H.s.t); o.t.x += sx; o.t.y += sy; o.e.copy(H.s.e); o.t.sub(gun.position).applyQuaternion(_q); o.e.sub(gun.position).applyQuaternion(_q); o.q.copy(_q).multiply(H.s.q); o.a = H.s.a; o.w = H.on;
+    }
+    if (!any && !A) { this.kind = null; } return any;
+  }
+  /** After the arms are placed: put what is held where the hands are. */
+  hold(arms, gun, sx, sy) {
+    for (const k in this.m) this.m[k].visible = false; const A = ACTS[this.kind]; if (!A) return; const k = this.k, P = A.prop, live = this.live, C = arms;
+    const inHand = (name, s) => { const h = C[s].m, m = this.mesh(name), d = SEAT[name], left = s === 'l'; const w = smooth(0.35, 0.75, this.h[s].w); if (w < 0.02) return m; m.visible = true; m.scale.setScalar(w); m.position.set(left ? -d[0] : d[0], d[1], d[2]).applyQuaternion(h.quaternion).add(h.position); m.quaternion.copy(h.quaternion).multiply(_q.setFromEuler(_e.set(d[3], left ? -d[4] : d[4], left ? -d[5] : d[5]))); return m; };
+    // rig to gun space
+    const free = (name, x, y, z, rx, sc = 1) => { const m = this.mesh(name); m.visible = true; _q.copy(gun.quaternion).invert(); m.position.set(x + sx, y + sy, z).sub(gun.position).applyQuaternion(_q); m.quaternion.copy(_q).multiply(_seat.setFromAxisAngle(_x, rx)); m.scale.set(1, sc, 1); return m; };
+    if (P.thing === 'r' && k < P.till && this.h.r.w > 0) inHand(this.what === 'charge' ? 'frag' : this.what, 'r'); if (P.pin && k > P.pin[0] && k < P.pin[1] && this.h.l.w > 0) inHand('pin', 'l'); if (P.thing === 'mid' && k < P.till && this.h.r.w > 0) { const a = this.h.r.s.t, b = this.h.l.s.t; free('charge', (a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2 - 0.02, -0.25); }
+    for (const n of ['roll', 'flask', 'cap', 'bar']) { const q = P[n]; if (q && k >= q[1] && k < q[2] && this.h[q[0]].w > 0) inHand(n, q[0]); }
+    if (P.item && k > P.item[1] && this.h.l.w > 0.02) inHand(LIFT[this.what] || 'pouch', 'l');
+    if (P.band && k > P.band[0] && this.h.l.w > 0) { // round the forearm, a hand's breadth from the wrist, growing as it is wound
+      const u = spin(k, P.band[0], P.band[1]), h = C.l.m, L = this.h.l, m = this.mesh('band'); m.visible = true; _v.copy(L.o.e).sub(h.position).normalize(); m.position.copy(h.position).addScaledVector(_v, 0.215 - u * 0.035); m.quaternion.setFromUnitVectors(_up, _v); const w = 0.0475 + u * 0.004; m.scale.set(w, 0.04 + u * 0.07, w); _w.copy(m.position);
+      if (P.strip && k < P.strip[1] && this.m.roll?.visible) { const q = this.m.roll.position, t = this.mesh('strip'); t.visible = true; _v.copy(q).sub(_w); const d = _v.length(); t.position.copy(_w).addScaledVector(_v, 0.046 / d); t.quaternion.setFromUnitVectors(_up, _v.normalize()); t.scale.set(1, Math.max(d - 0.066, 0.004), 1); } }
+    for (const n of ['plate', 'bag', 'basket']) { const q = P[n]; if (!q || k < q[0] || k >= q[1] || !(this.h.r.w > 0) || (!live && k < 0.9 && this.h.r.w < 0.4)) continue; const [i, u] = at(A.p, k), g = (c) => curve(A.p, i, u, gn, c), sink = live ? 0 : (1 - this.h.r.on) * 0.5; free(n, g(0), g(1) - sink, g(2), g(3), n === 'basket' ? Math.max(0.1, g(4)) : 1); }
+  }
+}
+const _up = new THREE.Vector3(0, 1, 0), _seat = new THREE.Quaternion();

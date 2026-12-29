@@ -23,7 +23,23 @@ export const SLOTS = [
     { name: 'Combat 4x', n: 'Fixed 4x with drop marks', g: 435, f: (w) => { w.modes = [see(3.6, 0, 2, 0, 0, 'acog')]; w.adsT *= 1.24; w.ads *= 0.6; } },
     { name: 'Variable 1-6x', n: 'Zooms from near to far, heavy', g: 730, f: (w) => { w.modes = [see(1.35, 1, 2, 0, 2), ring(see(4.6, 0, 1, 0, 1, 'sniper'), 1.9, 4.6, 2, 6)]; w.adsT *= 1.26; w.ads *= 0.62; } },
     { name: 'Side-mount 4x', n: 'Clamps to the receiver, irons stay clear', g: 580, f: (w) => { w.modes = [see(3.4, 0, 1, 0, 0, 'sniper'), see(w.zoom)]; w.adsT *= 1.22; w.ads *= 0.6; } },
-    { name: 'Side-mount dot', n: 'Clamps to the receiver, small bright dot', g: 380, f: (w) => { w.modes = [see(Math.max(w.zoom, 1.25), 1)]; w.adsT *= 1.02; } }] },
+    { name: 'Side-mount dot', n: 'Clamps to the receiver, small bright dot', g: 380, f: (w) => { w.modes = [see(Math.max(w.zoom, 1.25), 1)]; w.adsT *= 1.02; } },
+    { name: 'TA01 ACOG', n: 'Fixed 4x prism, fine crosshair', g: 390, f: (w) => { w.modes = [see(3.7, 0, 2, 0, 0, 'ta01')]; w.adsT *= 1.22; w.ads *= 0.62; } },
+    { name: 'TA11 ACOG', n: 'Fixed 3.5x prism, illuminated centre', g: 410, f: (w) => { w.modes = [see(3.3, 0, 2, 0, 0, 'ta11')]; w.adsT *= 1.2; w.ads *= 0.65; } },
+    { name: 'Prism Arms 3x', n: 'Compact prism with horseshoe reticle', g: 340, f: (w) => { w.modes = [see(2.8, 0, 2, 0, 0, 'prism')]; w.adsT *= 1.16; } },
+    { name: 'PSO 4x', n: 'Russian-style rangefinding scope', g: 480, f: (w) => { w.modes = [see(3.8, 0, 1, 0, 0, 'pso')]; w.adsT *= 1.24; w.ads *= 0.58; } },
+    { name: 'PU 3.5x', n: 'Compact vintage crosshair scope', g: 360, f: (w) => { w.modes = [see(3.2, 0, 1, 0, 0, 'pu')]; w.adsT *= 1.18; } },
+    { name: 'FF 3-12x', n: 'Variable precision optic', g: 690, f: (w) => { w.modes = [ring(see(4.6, 0, 1, 0, 0, 'ff'), 2.2, 7.2, 3, 12)]; w.adsT *= 1.3; w.ads *= 0.48; } },
+    { name: 'HAMR 4x', n: 'Combat optic with mil marks', g: 510, f: (w) => { w.modes = [see(3.8, 0, 1, 0, 0, 'hamr')]; w.adsT *= 1.24; w.ads *= 0.58; } },
+    { name: 'BRAVO 4x', n: 'Illuminated drop-compensating reticle', g: 500, f: (w) => { w.modes = [see(3.8, 0, 1, 0, 0, 'bravo')]; w.adsT *= 1.24; w.ads *= 0.58; } },
+    { name: 'Burris TAC 30', n: 'Low-power variable optic', g: 560, f: (w) => { w.modes = [ring(see(3.1, 0, 1, 0, 0, 'tac30'), 1.2, 3.1, 1, 4)]; w.adsT *= 1.18; } },
+    { name: 'HHS-1', n: 'Holographic sight with magnifier', g: 590, f: (w) => { w.modes = [see(1.5, 2), see(3, 2, 2, 0, 1, 'hhs')]; w.adsT *= 1.1; } },
+    { name: 'Leupold Mk4', n: 'Precision variable-power scope', g: 720, f: (w) => { w.modes = [ring(see(5, 0, 1, 0, 0, 'mk4'), 2.5, 8, 3, 10)]; w.adsT *= 1.34; w.ads *= 0.44; } },
+    { name: 'Elcan Specter', n: 'Switchable 1x and 4x optic', g: 650, f: (w) => { w.modes = [see(1.35, 1), see(3.8, 0, 1, 0, 1, 'elcan')]; w.adsT *= 1.22; } },
+    { name: 'March Tactical', n: 'High-magnification precision scope', g: 760, f: (w) => { w.modes = [ring(see(6, 0, 1, 0, 0, 'march'), 3, 10, 5, 20)]; w.adsT *= 1.4; w.ads *= 0.4; } },
+    { name: 'VUDU 1-6x', n: 'Variable low-power combat optic', g: 610, f: (w) => { w.modes = [see(1.35, 1), ring(see(3.8, 0, 1, 0, 1, 'vudu'), 1.2, 3.8, 1, 6)]; w.adsT *= 1.2; } },
+    { name: 'Nightforce ATACR', n: 'Precision variable-power scope', g: 780, f: (w) => { w.modes = [ring(see(6, 0, 1, 0, 0, 'atacr'), 2.5, 10, 4, 25)]; w.adsT *= 1.38; w.ads *= 0.4; } },
+    { name: 'Valday 1P87', n: 'Compact illuminated optic', g: 320, f: (w) => { w.modes = [see(1.5, 2, 2, 0, 0, 'valday')]; w.adsT *= 1.06; } }] },
   { k: 'muzzle', name: 'Muzzle', opts: [
     { name: 'Factory', n: 'As it left the factory' },
     { name: 'Suppressor', n: 'Quiet, no flash, long', g: 520, f: (w) => { w.quiet = 1; w.v = Math.round(w.v * 1.01); scale({ kick: 0.88, fall: 0.92, adsT: 1.05 })(w); } },
@@ -88,9 +104,19 @@ export const SLOTS = [
 ];
 // The other kind of round carried for the same gun. The same list again, with the plain round last because 0 means none.
 SLOTS.push({ k: 'ammo2', name: 'Second ammo', opts: [{ name: 'None', n: 'Every magazine is the same' }, ...SLOTS[8].opts.slice(1).map((o) => ({ name: o.name, n: o.n })), { name: 'Ball', n: 'Standard issue' }] });
+SLOTS.push({ k: 'reticle', name: 'Reticle', opts: [
+  { name: 'Optic default', n: 'Use the reticle etched for this optic' },
+  { name: 'Fine crosshair', n: 'Thin centre cross with fine stadia' },
+  { name: 'Mil-dot', n: 'Crosshair with evenly spaced range dots' },
+  { name: 'Duplex', n: 'Fine centre with thicker outer posts' },
+  { name: 'Red chevron', n: 'Illuminated upward chevron' },
+  { name: 'Horseshoe dot', n: 'Open circle with a centre point' },
+  { name: 'German 4', n: 'Heavy outer posts and fine centre' },
+  { name: 'Range ladder', n: 'Vertical drop marks below centre' },
+] });
 const R = (n) => Array.from({ length: n }, (_, i) => i), N0 = [0];
 // What fits is decided by the real thing: the rail or dovetail on top, the thread and bore at the muzzle, whether the stock comes off, and which rounds are loaded in that calibre.
-const GLASS = R(10), NEAR = [0, 1, 2, 5, 6], HANDY = [0, 1, 2, 5, 6, 3, 7], MUZ = [0, 1, 2, 3, 4, 5], RAIL = [0, 1, 2, 4, 5, 3, 6], HOLD = [0, 1, 2, 4, 5], LEGS = [0, 3, 6], TAC = R(5), LAS = R(4), SIDE = [...R(10), 10, 11], BAR = R(4), ANY = [0, 1, 2, 3, 4], PAD = [0, 5, 6], GR = R(4), OFF = R(3);
+const GLASS = R(28), NEAR = [0, 1, 2, 5, 6], HANDY = [0, 1, 2, 5, 6, 3, 7], MUZ = [0, 1, 2, 3, 4, 5], RAIL = [0, 1, 2, 4, 5, 3, 6], HOLD = [0, 1, 2, 4, 5], LEGS = [0, 3, 6], TAC = R(5), LAS = R(4), SIDE = [...R(10), 10, 11], BAR = R(4), ANY = [0, 1, 2, 3, 4], PAD = [0, 5, 6], GR = R(4), OFF = R(3);
 const RIFLE = [0, 1, 2, 3, 4, 7], MID = [0, 1, 2, 7], FAR = [0, 1, 4, 7], SHOT = [0, 5, 6], ALLM = R(6);
 /** Which options each weapon takes, slot by slot: optic, muzzle, under, mag, side rail, barrel, stock, grip, rounds, second sight. */
 const FIT = {
@@ -110,7 +136,7 @@ const FIT = {
   gp11: [[0, 1], [0, 1, 2, 4], N0, [0, 1, 2], LAS, N0, N0, [0, 1, 2], [0, 1, 2, 7], N0], an50: [[0, 1], [0, 1, 2], N0, [0, 1, 2], LAS, N0, N0, [0, 1, 2], [0, 1, 2, 4, 7], N0], ms12: [NEAR, [0, 1, 6, 7], N0, N0, TAC, N0, PAD, N0, SHOT, N0],
   ks12: [[...NEAR, 3, 10, 11], [0, 1, 3, 6, 7], HOLD, [0, 1, 2, 4], TAC, N0, ANY, GR, SHOT, N0], fs58p: [GLASS, MUZ, HOLD, [0, 1, 2, 3], TAC, N0, ANY, GR, RIFLE, OFF],
 };
-for (const k in FIT) { const o = FIT[k][8]; FIT[k].push(o.length > 1 ? [0, ...o.filter((x) => x), 8] : N0); }
+for (const k in FIT) { const o = FIT[k][8]; FIT[k].push(o.length > 1 ? [0, ...o.filter((x) => x), 8] : N0); FIT[k].push(R(8)); }
 export const fits = (w, slot) => FIT[WEAPONS[w].id][slot];
 const pack = (v, sizes) => { let n = 0; for (let i = sizes.length - 1; i >= 0; i--) n = n * sizes[i] + (v[i] || 0); return n; }, unpack = (n, sizes) => sizes.map((s) => { const v = n % s; n = Math.floor(n / s); return v; });
 const AS = SLOTS.map((s) => s.opts.length), AN = AS.reduce((a, b) => a * b, 1);
@@ -129,6 +155,7 @@ export const oldAtt = (n) => (Number.isInteger(n) && n >= 0 && n < 480 ? packAtt
 export const oldAtt2 = (w, n) => (Number.isInteger(n) && n >= 0 && w >= 0 ? settle(w, spare(w, unpack(n, [11, 8, 7, 6, 4, 4, 7, 4, 7, 3]))) : 0);
 /** A number saved before the side-mount dot and the weapon light existed. */
 export const oldAtt3 = (w, n) => (Number.isInteger(n) && n >= 0 && w >= 0 ? settle(w, unpack(n, [11, 8, 7, 6, 4, 4, 7, 4, 8, 3, 9])) : 0);
+export const oldAtt4 = (w, n) => (Number.isInteger(n) && n >= 0 && w >= 0 ? settle(w, unpack(n, [12, 8, 7, 6, 4, 4, 7, 4, 8, 3, 9])) : 0);
 /** Fills an empty second-ammunition slot with the most useful round the gun takes. */
 const spare = (w, v) => { if (!v[10]) v[10] = [7, 5, 1, 4, 8, 6].find((x) => fits(w, 10).includes(x) && clash(w, Object.assign([...v], { 10: x })) < 0) || 0; return v; };
 /** What each weapon wears until the player changes it. */
@@ -149,7 +176,7 @@ export function statsFor(w, n = 0) {
   const k = n * 64 + w; let s = statC.get(k); if (s) return s; if (statC.size > 2000) statC.clear();
   s = { ...WEAPONS[w], pen: 1 }; s.modes = [see(s.zoom, 0, s.scope || 0, 0, 0, s.cls === 'sr' ? 'sniper' : s.cls === 'dmr' ? 'marksman' : '')]; if (RINGS[s.id]) ring(s.modes[0], ...RINGS[s.id]); let g = 0; attOf(n).forEach((v, i) => { const o = SLOTS[i].opts[v]; g += o.g || 0; o.f?.(s); });
   s.kg = KG[s.id] + g / 1000; const over = g / 1000 / Math.sqrt(KG[s.id] / 3); s.adsT *= 1 + 0.07 * over; s.move *= 1 - 0.014 * over;
-  const m = s.modes; s.modes = null; const sheets = m.map((o, i) => Object.assign(i ? { ...s } : s, o, { mode: i })); for (const o of sheets) o.modes = sheets;
+  const rv = attOf(n)[11]; if (rv) { const styles = ['', 'sniper', 'mil-dot', 'duplex', 'acog', 'horseshoe', 'german4', 'ladder']; s.modes.forEach((o) => { o.reticle = styles[rv] || o.reticle; }); } const m = s.modes; s.modes = null; const sheets = m.map((o, i) => Object.assign(i ? { ...s } : s, o, { mode: i })); for (const o of sheets) o.modes = sheets;
   statC.set(k, s); return s;
 }
 

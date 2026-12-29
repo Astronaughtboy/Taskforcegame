@@ -21,11 +21,13 @@ export const U = {
 
 const COMMON = /* glsl */`
 precision highp float; precision highp sampler2DArray; precision highp sampler2DShadow;
-uniform vec2 uWindV; uniform float uTime,uWind,uFogDen,uExposure,uShadowOn,uDamage;
+uniform vec2 uWindV; uniform float uTime,uWind,uFogDen,uExposure,uShadowOn,uDamage,uCloud;
 uniform vec3 uSunDir,uSunCol,uSkyCol,uGndCol,uFogCol,uEye;
 uniform mat4 uShadowMat;
 float hash21(vec2 p){ p=fract(p*vec2(123.34,456.21)); p+=dot(p,p+45.32); return fract(p.x*p.y); }
 float vnoise(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(hash21(i),hash21(i+vec2(1,0)),f.x),mix(hash21(i+vec2(0,1)),hash21(i+vec2(1,1)),f.x),f.y); }
+float cloudField(vec2 p){ return vnoise(p)*.58+vnoise(p*2.03+vec2(7.1,3.7))*.29+vnoise(p*4.1+vec2(13.2,8.4))*.13; }
+float cloudShade(vec3 wp){ if(uCloud<.12) return 1.; vec2 p=wp.xz*.0032+uWindV*uTime*.00055; float n=cloudField(p); float cover=smoothstep(.48-uCloud*.20,.72-uCloud*.12,n); float strength=mix(.08,.42,clamp((uCloud-.12)/.88,0.,1.)); return 1.-cover*strength; }
 `;
 export const FRAG = COMMON + /* glsl */`
 uniform sampler2DShadow uShadowMap;
@@ -37,11 +39,10 @@ vec2 ripple(vec2 p){ vec2 o=vec2(0.); for(int i=0;i<2;i++){ vec2 q=p*(2.6+float(
 float sunVis(vec3 wp, vec3 n){
   if(uShadowOn<.5) return 1.;
   float sl=max(dot(n,uSunDir),0.); vec4 s=uShadowMat*vec4(wp+n*(.05+.2*sqrt(1.-sl*sl)),1.); vec3 c=s.xyz*.5+.5;
-  vec2 e=abs(c.xy-.5); float edge=smoothstep(.5,.44,max(e.x,e.y));
-  if(edge<=0.||c.z>=1.) return 1.;
-  c.z-=.0006; float t=1./2048.;
-  float v=texture(uShadowMap,c+vec3(-t,-t*.4,0.))+texture(uShadowMap,c+vec3(t*.4,-t,0.))+texture(uShadowMap,c+vec3(t,t*.4,0.))+texture(uShadowMap,c+vec3(-t*.4,t,0.));
-  return mix(1.,v*.25,edge);
+  vec2 e=abs(c.xy-.5); float edge=smoothstep(.5,.44,max(e.x,e.y)); float v=1.;
+  if(edge>0.&&c.z<1.){ c.z-=.0006; float t=1./2048.;
+    v=mix(1.,(texture(uShadowMap,c+vec3(-t,-t*.4,0.))+texture(uShadowMap,c+vec3(t*.4,-t,0.))+texture(uShadowMap,c+vec3(t,t*.4,0.))+texture(uShadowMap,c+vec3(-t*.4,t,0.)))*.25,edge); }
+  return v*cloudShade(wp);
 }
 vec3 light(vec3 alb, vec3 n, vec3 wp, float ao, float spec, float gloss){
   float nl=max(dot(n,uSunDir),0.), sv=sunVis(wp,n); nl*=smoothstep(0.,.2,nl);
@@ -66,7 +67,7 @@ vec3 bump(vec3 n, vec3 wp, float h, float k){ vec3 dx=dFdx(wp),dy=dFdy(wp); floa
 export const VERT = COMMON;
 
 const pick = (names) => { const o = {}; for (const n of names) o[n] = U[n]; return o; };
-const BASE = ['uTime', 'uWind', 'uWindV', 'uSunDir', 'uSunCol', 'uSkyCol', 'uGndCol', 'uFogCol', 'uFogDen', 'uExposure', 'uShadowMap', 'uShadowMat', 'uShadowOn', 'uPL', 'uPC', 'uEye', 'uDamage', 'uWet', 'uRain', 'uCover', 'uSnowL'];
+const BASE = ['uTime', 'uWind', 'uWindV', 'uSunDir', 'uSunCol', 'uSkyCol', 'uGndCol', 'uFogCol', 'uFogDen', 'uExposure', 'uShadowMap', 'uShadowMat', 'uShadowOn', 'uCloud', 'uPL', 'uPC', 'uEye', 'uDamage', 'uWet', 'uRain', 'uCover', 'uSnowL'];
 export function mat(vertexShader, fragmentShader, extra = [], opts = {}, uniforms = {}) {
   return new THREE.ShaderMaterial({ vertexShader: VERT + vertexShader, fragmentShader: FRAG + fragmentShader, uniforms: { ...pick([...BASE, ...extra]), ...uniforms }, ...opts });
 }
@@ -254,7 +255,7 @@ export const soldierMat = (boneTex) => mat(/* glsl */`
 
 // ---------------------------------------------------------------- sky
 export const skyMat = () => mat(/* glsl */`varying vec3 vD; void main(){ vD=position; vec4 p=projectionMatrix*mat4(mat3(viewMatrix))*vec4(position,1.); gl_Position=p.xyww; }`, /* glsl */`
-  varying vec3 vD; uniform float uCloud; uniform vec4 uBolt; float fb(vec2 p){ return vnoise(p)*.5+vnoise(p*2.1+3.)*.27+vnoise(p*4.3+7.)*.15+vnoise(p*9.1)*.08; }
+  varying vec3 vD; uniform vec4 uBolt; float fb(vec2 p){ return vnoise(p)*.5+vnoise(p*2.1+3.)*.27+vnoise(p*4.3+7.)*.15+vnoise(p*9.1)*.08; }
   void main(){ vec3 d=normalize(vD); float h=max(d.y,0.); vec3 hor=fogTint(normalize(vec3(d.x,max(d.y,0.),d.z)));
     vec3 zen=uSkyCol*vec3(.42,.52,.68); vec3 c=mix(hor,zen,pow(h,.55)*.8);
     if(d.y>.01){ vec2 p=d.xz/(d.y+.16)*1.5+uTime*.006; float n=fb(p), m=fb(p*.4+11.); float k=smoothstep(.42-.5*uCloud,.72-.45*uCloud,n*.65+m*.45); float lit=fb(p+uSunDir.xz*.25); vec3 cl=mix(uFogCol*1.06+uSunCol*.05,mix(uSkyCol*.42,uFogCol*.6,uCloud),smoothstep(.35,.75,lit)); c=mix(c,cl*mix(1.,.72+.5*n,uCloud),k*smoothstep(mix(.01,.06,uCloud),mix(.2,.46,uCloud),d.y)*mix(.85,.97,uCloud)); }

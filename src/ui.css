@@ -163,6 +163,21 @@ tr.me td{background:rgba(255,255,255,.1);font-weight:600}tr.me td:first-child{bo
 #scope u{display:none}#scope.p3{background:radial-gradient(circle at center,transparent 0,transparent 45.5vh,#020302 47.5vh)}#scope.p3 b,#scope.p3 s,#scope.p3:before,#scope.p3:after{display:none}
 #scope.p3 u{display:block;position:absolute;left:50%;top:50%;width:1.7vh;height:1.7vh;border:.28vh solid #ff3a22;border-right:0;border-bottom:0;transform:translate(-50%,0) rotate(45deg);transform-origin:50% 0;margin-top:0}
 #scope.tk{background:radial-gradient(circle at center,transparent 0,transparent 46vh,rgba(2,3,2,.94) 48vh)}
+
+/* Optic-specific etched patterns: precision scopes use fine mil marks; ACOGs use an illuminated chevron. */
+#scope.sniper{background:radial-gradient(circle at center,transparent 0,transparent 42.5vh,#020302 43.5vh)}
+#scope.sniper:before,#scope.sniper:after{background:rgba(8,10,9,.92);height:1px;width:auto}
+#scope.sniper:after{width:1px;height:auto}
+#scope.sniper b{height:1px;width:9px;margin-left:-4.5px}
+#scope.sniper b:nth-of-type(even){width:15px;margin-left:-7.5px}
+#scope.sniper s{height:7px;width:1px;margin-top:-3px}
+#scope.sniper u{display:block;position:absolute;left:50%;top:50%;width:10px;height:10px;border-left:1.5px solid #080a09;border-bottom:1.5px solid #080a09;transform:translate(-50%,-50%) rotate(-45deg);opacity:.9}
+#scope.marksman:before{left:calc(50% - 17vh);right:calc(50% - 17vh)}
+#scope.marksman:after{top:calc(50% - 17vh);bottom:calc(50% - 17vh)}
+#scope.acog{background:radial-gradient(circle at center,transparent 0,transparent 42.5vh,#020302 43.5vh)}
+#scope.acog b,#scope.acog s,#scope.acog:before,#scope.acog:after{display:none}
+#scope.acog u{display:block;position:absolute;left:50%;top:50%;width:2.1vh;height:2.1vh;border-left:.24vh solid #e94b3c;border-top:.24vh solid #e94b3c;transform:translate(-50%,-25%) rotate(45deg);opacity:.95}
+
 #pr{position:absolute;left:50%;top:60%;transform:translateX(-50%);font-size:1.15rem;font-weight:600;display:flex;gap:.8rem;align-items:center;white-space:nowrap;padding:.55rem 1rem .55rem .6rem}#pr small{display:block;color:var(--dim)}
 #act{position:absolute;left:50%;top:66%;width:14rem;transform:translateX(-50%);text-align:center;font-size:1.1rem;font-weight:600}#act .bar{margin-top:.4rem;background:rgba(12,15,16,.7)}
 #pts{position:absolute;left:50%;top:56%;transform:translateX(3.5rem);font-size:1.15rem;font-weight:600;opacity:0;white-space:nowrap}#pts b{font-weight:600;color:var(--mk)}#pts b.neg{color:var(--bad)}

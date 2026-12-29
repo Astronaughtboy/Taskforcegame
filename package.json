@@ -1,0 +1,18 @@
+{
+  "name": "taskforce",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "relay": "wrangler dev --config server/wrangler.jsonc --port 8787"
+  },
+  "dependencies": {
+    "@opengamehq/sdk": "^0.7.0",
+    "three": "^0.188.0"
+  },
+  "devDependencies": {
+    "vite": "^8.4.6"
+  }
+}

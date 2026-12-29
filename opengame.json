@@ -1,0 +1,101 @@
+{
+  "$schema": "https://opengame.io/schema/opengame.json",
+  "title": "TASKFORCE",
+  "tagline": "Hold the sectors, live off the zone, make the extraction.",
+  "description": "A tactical first-person shooter played solo with a squad of four. Two five-man taskforces fight over three sectors of a one kilometre zone while a third side, the militia, holds the ground. Bullets drop, drift in the wind and arrive before their sound. Wounds bleed until they are dressed, and thirst, hunger and cold wear you down. Every act pays cash that buys guns, supplies, sandbag walls and vehicles, one sector at a time pays double, and whoever drops you can take what you carried. Four zones, matches of 5, 12 or 25 minutes, against three levels of opposition.",
+  "genre": "auto",
+  "kind": "game",
+  "build": {
+    "command": "npm run build",
+    "output": "dist"
+  },
+  "controls": "auto",
+  "players": {
+    "mode": "single"
+  },
+  "requires": {
+    "desktopOnly": true
+  },
+  "leaderboards": [
+    {
+      "key": "match_points",
+      "label": "Match points",
+      "order": "desc",
+      "min": 0,
+      "max": 20000,
+      "scoreLabel": "Points",
+      "format": "integer",
+      "keep": "best",
+      "columns": [
+        {
+          "key": "kills",
+          "label": "Kills",
+          "format": "integer"
+        },
+        {
+          "key": "deaths",
+          "label": "Deaths",
+          "format": "integer",
+          "order": "asc"
+        },
+        {
+          "key": "sectors",
+          "label": "Sectors",
+          "format": "integer"
+        }
+      ],
+      "variants": [
+        {
+          "key": "mode",
+          "label": "Length",
+          "values": [
+            {
+              "key": "skirmish",
+              "label": "Skirmish"
+            },
+            {
+              "key": "operation",
+              "label": "Operation"
+            },
+            {
+              "key": "campaign",
+              "label": "Campaign"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "achievements": [
+    {
+      "id": "first_sector",
+      "title": "Boots down",
+      "description": "Secure a sector."
+    },
+    {
+      "id": "headshot",
+      "title": "One round",
+      "description": "Get a headshot kill."
+    },
+    {
+      "id": "ten_kills",
+      "title": "Point man",
+      "description": "Get ten kills in one match."
+    },
+    {
+      "id": "first_win",
+      "title": "Zone secured",
+      "description": "Win a match."
+    },
+    {
+      "id": "veteran_win",
+      "title": "Hard ground",
+      "description": "Win a solo match against Veteran opposition."
+    },
+    {
+      "id": "campaign_win",
+      "title": "Long haul",
+      "description": "Win a Campaign match."
+    }
+  ]
+}

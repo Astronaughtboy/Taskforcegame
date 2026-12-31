@@ -238,7 +238,7 @@ export class Player {
     if (this.recP > 0 && dy > 0) this.recP = Math.max(0, this.recP - dy); // pulling down cancels the climb instead of overshooting
   }
   update(dt) {
-    const a = this.a, i = this.i, g = this.g, inv = this.inv; this.prompt = null; if (!a.alive || !inv) return; const w = this.wep, slot = this.slot, free = i.on && !g.ui.modal && !this.spawnIntro && !g.remotes.on, down = a.downT > 0; this.body(dt);
+    const a = this.a, i = this.i, g = this.g, inv = this.inv; this.prompt = null; if (!a.alive || !inv) return; const w = this.wep, slot = this.slot, free = i.on && !g.ui.modal && !this.spawnIntro && !g.remotes?.on, down = a.downT > 0; this.body(dt);
     if (free && g.ui.shopOnTab() && g.ui.page !== 'k') { g.ui.shopMouse(i.dx, i.dy, i.mbHit[0]); i.dx = i.dy = 0; i.mb.fill(false); i.mbHit.fill(false); this.fireBuf = this.burstLeft = 0; } // the mouse belongs to the shop if (down && a.stance !== 2 && a.veh < 0) { this.cancel(); a.stance = 2; this.dip(0.16); this.shake = 0.03; } if (down && free && a.veh < 0 && i.pressed('heal') && !this.busy) { const k = bestMed(a, inv); if (k) this.treat(k); }
     this.looking = false; if (free) this.look(); this.zoomKey = free && this.held('zoom', this.s.zoomMode, i.key('zoom') || i.mb[1] || i.mbHit[1]) && !a.sprint; this.hidT -= dt; if (this.hidT <= 0) { this.hidT = 0.15; this.hid = g.world.hidden(a.x, a.y + EYE[a.stance], a.z); }
     const riding = a.veh >= 0; if (riding && !g.fleet.ride(this, dt, free)) { this.unready(); this.rdy.press = false; this.rdy.was = !!i.mb[2]; this.lean = 0; this.hid = false; return; } if (riding) this.hid = false;

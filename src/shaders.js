@@ -324,7 +324,7 @@ export const skyMat = () => mat(/* glsl */`varying vec3 vD; void main(){ vD=posi
 // ---------------------------------------------------------------- effects
 export const particleMat = (atlas) => mat(/* glsl */`
   attribute vec4 iP; attribute vec4 iC; attribute vec4 iX; varying vec2 vUv; varying vec4 vC; varying vec3 vW; varying float vE; varying float vNear;
-  void main(){ float c=cos(iX.x),s=sin(iX.x); vec2 q=mat2(c,s,-s,c)*position.xy*iP.w; vec4 v=viewMatrix*vec4(iP.xyz,1.); vNear=smoothstep(.35,1.8,-v.z); v.xy+=q; vUv=(uv+vec2(iX.y,0.))*vec2(.25,1.); vC=iC; vE=iX.z; vW=iP.xyz; gl_Position=projectionMatrix*v; }`, /* glsl */`
+  void main(){ float c=cos(iX.x),s=sin(iX.x); vec2 q=mat2(c,s,-s,c)*position.xy*iP.w; vec4 v=viewMatrix*vec4(iP.xyz,1.); vNear=iX.y>2.5?1.0:smoothstep(.35,1.8,-v.z); v.xy+=q; vUv=(uv+vec2(iX.y,0.))*vec2(.25,1.); vC=iC; vE=iX.z; vW=iP.xyz; gl_Position=projectionMatrix*v; }`, /* glsl */`
   uniform sampler2D uAtlas; varying vec2 vUv; varying vec4 vC; varying vec3 vW; varying float vE; varying float vNear;
   void main(){ float a=texture(uAtlas,vUv).a*vC.a*vNear; if(a<.004) discard; vec3 c=vE>.5?vC.rgb*2.5:vC.rgb*(mix(uGndCol,uSkyCol,.75)+uSunCol*.45); c=vE>.5?tone(c):tone(fog(c,vW)); gl_FragColor=vec4(c*a,vE>.5?a*.15:a); }`, [], { transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor }, { uAtlas: { value: atlas } });
 export const tracerMat = () => mat(/* glsl */`

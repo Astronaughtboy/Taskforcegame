@@ -31,19 +31,26 @@ export class Fx {
     // Lathed cartridge silhouette with a distinct base rim and gently tapered shoulder.
     // This is a visual prop only; weapon-specific dimensions are applied per instance.
     const casingGeo = new THREE.LatheGeometry([
-      new THREE.Vector2(0.0052, -0.021),
-      new THREE.Vector2(0.0065, -0.020),
-      new THREE.Vector2(0.0065, -0.0175),
-      new THREE.Vector2(0.0060, -0.016),
-      new THREE.Vector2(0.0058, 0.010),
-      new THREE.Vector2(0.0054, 0.016),
-      new THREE.Vector2(0.0038, 0.020),
-      new THREE.Vector2(0.0038, 0.021)
-    ], 16);
+      new THREE.Vector2(0.0042, -0.0220),
+      new THREE.Vector2(0.0061, -0.0220),
+      new THREE.Vector2(0.0068, -0.0212),
+      new THREE.Vector2(0.0068, -0.0194),
+      new THREE.Vector2(0.0060, -0.0188),
+      new THREE.Vector2(0.0059, -0.0168),
+      new THREE.Vector2(0.0058,  0.0105),
+      new THREE.Vector2(0.0054,  0.0155),
+      new THREE.Vector2(0.0045,  0.0185),
+      new THREE.Vector2(0.0038,  0.0192),
+      new THREE.Vector2(0.0038,  0.0210),
+      new THREE.Vector2(0.0030,  0.0210)
+    ], 24);
     const casingColour = new Float32Array(casingGeo.attributes.position.count * 3);
     const casingType = new Float32Array(casingGeo.attributes.position.count);
     for (let i = 0; i < casingGeo.attributes.position.count; i++) {
-      casingColour[i * 3] = 0.72; casingColour[i * 3 + 1] = 0.43; casingColour[i * 3 + 2] = 0.12;
+      // Warm brass body; the broad extractor rim is slightly brighter.
+      const y = casingGeo.attributes.position.getY(i);
+      const base = y < -0.0185 ? 0.88 : 0.72;
+      casingColour[i * 3] = base; casingColour[i * 3 + 1] = base * 0.61; casingColour[i * 3 + 2] = base * 0.22;
       casingType[i] = 0;
     }
     casingGeo.setAttribute('color', new THREE.BufferAttribute(casingColour, 3));

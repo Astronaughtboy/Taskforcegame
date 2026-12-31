@@ -27,7 +27,7 @@ export class Fx {
     // debris: small boxes that tumble and settle
     { const N = this.dropN = 5000, g = new THREE.InstancedBufferGeometry(), ip = new Float32Array(N * 4); for (let i = 0; i < ip.length; i++) ip[i] = R(); g.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 3)); g.setIndex([0, 1, 2, 0, 2, 3]); g.setAttribute('iP', new THREE.InstancedBufferAttribute(ip, 4)); this.fg = g; this.falling = 0; this.fall = new THREE.Mesh(g, fallMat()); this.fall.frustumCulled = false; this.fall.renderOrder = 7; this.fall.visible = false; scene.add(this.fall); }
     // Spent brass casings use a small instanced cylinder mesh and remain where they land.
-    this.casingN = 256; this.casings = Array.from({ length: this.casingN }, () => ({ active: false, settled: false, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, rx: 0, ry: 0, rz: 0, life: 0 }));
+    this.casingN = 256; this.casings = Array.from({ length: this.casingN }, () => ({ active: false, settled: false, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, rx: 0, ry: 0, rz: 0, sx: 1, sy: 1, sz: 1, life: 0 }));
     const casingGeo = new THREE.CylinderGeometry(0.008, 0.008, 0.042, 12, 1, false);
     const casingColour = new Float32Array(casingGeo.attributes.position.count * 3);
     const casingType = new Float32Array(casingGeo.attributes.position.count);
@@ -47,10 +47,18 @@ export class Fx {
   emit(x, y, z, vx, vy, vz, life, size, grow, grav, drag, r, g, b, a, tile, em) { const i = this.head * 20, p = this.p; this.head = (this.head + 1) % PN; p[i] = x; p[i + 1] = y; p[i + 2] = z; p[i + 3] = vx; p[i + 4] = vy; p[i + 5] = vz; p[i + 6] = life; p[i + 7] = life; p[i + 8] = size; p[i + 9] = grow; p[i + 10] = grav; p[i + 11] = drag; p[i + 12] = r; p[i + 13] = g; p[i + 14] = b; p[i + 15] = a; p[i + 16] = R() * 6.28; p[i + 17] = (R() - 0.5) * 1.4; p[i + 18] = tile; p[i + 19] = em; }
   light(x, y, z, r, g, b, rad, dur) { let k = 0; for (let i = 1; i < 3; i++) if (this.lights[i].t < this.lights[k].t) k = i; const l = this.lights[k]; l.t = l.d = dur; U.uPL.value[k].set(x, y, z, rad); l.r = r; l.g = g; l.b = b; }
   muzzle(x, y, z, dx, dy, dz, big = 1, fp = false) { this.light(x, y, z, 5 * big, 3.3 * big, 1.6 * big, 8, 0.05); if (!fp) { this.emit(x + dx * 0.1, y + dy * 0.1, z + dz * 0.1, 0, 0, 0, 0.045, 0.42 * big, 0, 0, 0, 1, 0.75, 0.4, 0.9, 2, 1); } this.emit(x + dx * 0.25, y + dy * 0.25, z + dz * 0.25, dx * 2.2 + (R() - 0.5), dy * 2 + 0.4, dz * 2.2 + (R() - 0.5), 0.6, 0.14, 1.1, -0.2, 3, 0.6, 0.6, 0.6, fp ? 0.05 : 0.13, 0, 0); }
-  /** A brass casing that tumbles, bounces once or twice, then stays on the ground. */
-  casing(x, y, z, rx, ry, rz) {
+  /** A spent case sized to the weapon family; dimensions are relative to the base rifle case. */
+  casing(x, y, z, rx, ry, rz, weapon = {}) {
     const c = this.casings[this.casingHead++ % this.casingN];
+    const cls = weapon.cls, cal = weapon.cal;
+    // x/z are case diameter; y is case length. Keep each silhouette distinct.
+    let sx = 1, sy = 1, sz = 1;
+    if (cls === 'sg') { sx = 1.65; sy = 1.72; sz = 1.65; }             // 12-gauge shell
+    else if (cal === 'b50' || cal === 'm338' || cal === 'ae50') { sx = 1.32; sy = 1.72; sz = 1.32; } // large rifle case
+    else if (cls === 'sr' || cls === 'dmr' || cls === 'br' || cal === 'n308' || cal === 'r762' || cal === 'r54') { sx = 1.12; sy = 1.18; sz = 1.12; }
+    else if (cls === 'pis' || cls === 'smg' || cal?.startsWith('p')) { sx = 0.76; sy = 0.78; sz = 0.76; }
     c.active = true; c.settled = false; c.x = x; c.y = y; c.z = z; c.life = 0;
+    c.sx = sx; c.sy = sy; c.sz = sz;
     c.vx = rx * 2.2 + (R() - 0.5) * 0.6; c.vy = 1.6 + ry + R() * 0.6; c.vz = rz * 2.2 + (R() - 0.5) * 0.6;
     c.rx = R() * 6.28; c.ry = R() * 6.28; c.rz = R() * 6.28;
   }
@@ -111,7 +119,7 @@ export class Fx {
         if (c.life > 2.5) c.settled = true;
       }
       _p.set(c.x, c.y, c.z); _q.setFromEuler(new THREE.Euler(c.rx, c.ry, c.rz));
-      this.casingMesh.setMatrixAt(cn++, _m.compose(_p, _q, _s.set(1, 1, 1)));
+      this.casingMesh.setMatrixAt(cn++, _m.compose(_p, _q, _s.set(c.sx, c.sy, c.sz)));
     }
     this.casingMesh.count = cn; this.casingMesh.visible = cn > 0;
     if (cn) this.casingMesh.instanceMatrix.needsUpdate = true;

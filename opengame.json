@@ -2,7 +2,7 @@
   "$schema": "https://opengame.io/schema/opengame.json",
   "title": "TASKFORCE",
   "tagline": "Hold the sectors, live off the zone, make the extraction.",
-  "description": "A tactical first-person shooter played solo with a squad of four. Two five-man taskforces fight over three sectors of a one kilometre zone while a third side, the militia, holds the ground. Bullets drop, drift in the wind and arrive before their sound. Wounds bleed until they are dressed, and thirst, hunger and cold wear you down. Every act pays cash that buys guns, supplies, sandbag walls and vehicles, one sector at a time pays double, and whoever drops you can take what you carried. Four zones, matches of 5, 12 or 25 minutes, against three levels of opposition.",
+  "description": "A tactical first-person shooter. Play solo with a squad of bots, or host a private co-op lobby on OpenGame and invite friends to the same side against RAVEN and the militia. Two five-man taskforces fight over three sectors of a one kilometre zone. Bullets drop, drift in the wind and arrive before their sound. Wounds bleed until they are dressed, and thirst, hunger and cold wear you down. Every act pays cash that buys guns, supplies, sandbag walls and vehicles. Four zones, matches of 5, 12 or 25 minutes.",
   "genre": "auto",
   "kind": "game",
   "build": {

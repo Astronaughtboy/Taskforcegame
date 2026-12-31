@@ -59,6 +59,26 @@ export class Fx {
     // meshes with color/aMat attributes and the uTA/uTB uniforms.
     this.casingMesh = new THREE.InstancedMesh(casingGeo, gearMat(), this.casingN);
     this.casingMesh.count = 0; this.casingMesh.frustumCulled = false; this.casingMesh.renderOrder = 4; scene.add(this.casingMesh);
+    // Shotgun shells get their own wide, straight-sided hull instead of a scaled rifle case.
+    const shellGeo = new THREE.LatheGeometry([
+      new THREE.Vector2(0.0100, -0.022), new THREE.Vector2(0.0115, -0.021),
+      new THREE.Vector2(0.0115, -0.018), new THREE.Vector2(0.0108, -0.017),
+      new THREE.Vector2(0.0108,  0.014), new THREE.Vector2(0.0102,  0.018),
+      new THREE.Vector2(0.0102,  0.021), new THREE.Vector2(0.0092,  0.022)
+    ], 24);
+    const shellColour = new Float32Array(shellGeo.attributes.position.count * 3);
+    const shellType = new Float32Array(shellGeo.attributes.position.count);
+    for (let i = 0; i < shellGeo.attributes.position.count; i++) {
+      const y = shellGeo.attributes.position.getY(i), brass = y < -0.016;
+      shellColour[i * 3] = brass ? 0.82 : 0.62;
+      shellColour[i * 3 + 1] = brass ? 0.55 : 0.12;
+      shellColour[i * 3 + 2] = brass ? 0.22 : 0.055;
+      shellType[i] = 0;
+    }
+    shellGeo.setAttribute('color', new THREE.BufferAttribute(shellColour, 3));
+    shellGeo.setAttribute('aMat', new THREE.BufferAttribute(shellType, 1));
+    this.shotgunMesh = new THREE.InstancedMesh(shellGeo, gearMat(), this.casingN);
+    this.shotgunMesh.count = 0; this.shotgunMesh.frustumCulled = false; this.shotgunMesh.renderOrder = 4; scene.add(this.shotgunMesh);
     this.casingHead = 0;
     this.lights = [0, 0, 0].map(() => ({ t: 0, d: 1, k: 0 })); this.smokes = [];
   }
@@ -75,7 +95,7 @@ export class Fx {
     else if (cal === 'b50' || cal === 'm338' || cal === 'ae50') { sx = 1.32; sy = 1.72; sz = 1.32; } // large rifle case
     else if (cls === 'sr' || cls === 'dmr' || cls === 'br' || cal === 'n308' || cal === 'r762' || cal === 'r54') { sx = 1.12; sy = 1.18; sz = 1.12; }
     else if (cls === 'pis' || cls === 'smg' || cal?.startsWith('p')) { sx = 0.76; sy = 0.78; sz = 0.76; }
-    c.active = true; c.settled = false; c.x = x; c.y = y; c.z = z; c.life = 0;
+    c.active = true; c.settled = false; c.shotgun = cls === 'sg'; c.x = x; c.y = y; c.z = z; c.life = 0;
     c.sx = sx; c.sy = sy; c.sz = sz;
     c.vx = rx * 2.2 + (R() - 0.5) * 0.6; c.vy = 1.6 + ry + R() * 0.6; c.vz = rz * 2.2 + (R() - 0.5) * 0.6;
     c.rx = R() * 6.28; c.ry = R() * 6.28; c.rz = R() * 6.28;
@@ -119,7 +139,7 @@ export class Fx {
     }
     this.pg.instanceCount = n; this.pm.visible = n > 0; if (n) for (const a of [this.iP, this.iC, this.iX]) { a.clearUpdateRanges(); a.addUpdateRange(0, n * 4); a.needsUpdate = true; }
     // Update the casing pool separately from short-lived particles. Settled casings remain in place.
-    let cn = 0;
+    let cn = 0, sn = 0;
     for (const c of this.casings) {
       if (!c.active) continue;
       if (!c.settled) {
@@ -137,10 +157,13 @@ export class Fx {
         if (c.life > 2.5) c.settled = true;
       }
       _p.set(c.x, c.y, c.z); _q.setFromEuler(new THREE.Euler(c.rx, c.ry, c.rz));
-      this.casingMesh.setMatrixAt(cn++, _m.compose(_p, _q, _s.set(c.sx, c.sy, c.sz)));
+      if (c.shotgun) this.shotgunMesh.setMatrixAt(sn++, _m.compose(_p, _q, _s.set(c.sx, c.sy, c.sz)));
+      else this.casingMesh.setMatrixAt(cn++, _m.compose(_p, _q, _s.set(c.sx, c.sy, c.sz)));
     }
     this.casingMesh.count = cn; this.casingMesh.visible = cn > 0;
+    this.shotgunMesh.count = sn; this.shotgunMesh.visible = sn > 0;
     if (cn) this.casingMesh.instanceMatrix.needsUpdate = true;
+    if (sn) this.shotgunMesh.instanceMatrix.needsUpdate = true;
     this.tg.instanceCount = this.tn; this.tm.visible = this.tn > 0; if (this.tn) { this.tA.needsUpdate = this.tB.needsUpdate = true; } this.tn = 0; this.fall.visible = this.falling > 0.02; this.fg.instanceCount = Math.ceil(this.dropN * this.scale * Math.min(1, this.falling) * (U.uMix.value > 0.5 ? 1 : 0.7)); this.count = n;
   }
 }

@@ -14,11 +14,13 @@ struct Frame {
   flk: vec4f, sel: vec4f, fallR: vec4f, fallS: vec4f, velR: vec4f, bolt: vec4f,
   pl: array<vec4f, 4>, pc: array<vec4f, 4>,
   cm: array<mat4x4f, 3>, cr: vec4f,       // sun shadow matrices; world size of one texel in each, w: texels across
+  air: vec4f,                             // how dry and how snowy it is here; how far indoors the eye is; 1 in the world, 0 on the title and the bench
+  fine: vec4f,                            // tier 0, 1, 2; contact shadows on; how clear the air is; how hard the daylight is
 };
 const ZW = 0.9; // the world has the far 90 % of the depth range, the weapon in hand the rest
 `;
 /** Floats in Frame, by name. Kept beside the struct so the two are edited together. */
-export const FO = (() => { const o = {}; let n = 0; const a = (k, c) => { o[k] = n; n += c; }; a('vp', 16); for (const k of ['right', 'up', 'fwd', 'eye', 'sun', 'sunC', 'sky', 'gnd', 'fog', 'wind', 'go', 'snow', 'res', 'opt', 'flk', 'sel', 'fallR', 'fallS', 'velR', 'bolt']) a(k, 4); a('pl', 16); a('pc', 16); a('cm', 48); a('cr', 4); o.size = n; return o; })();
+export const FO = (() => { const o = {}; let n = 0; const a = (k, c) => { o[k] = n; n += c; }; a('vp', 16); for (const k of ['right', 'up', 'fwd', 'eye', 'sun', 'sunC', 'sky', 'gnd', 'fog', 'wind', 'go', 'snow', 'res', 'opt', 'flk', 'sel', 'fallR', 'fallS', 'velR', 'bolt']) a(k, 4); a('pl', 16); a('pc', 16); a('cm', 48); a('cr', 4); a('air', 4); a('fine', 4); o.size = n; return o; })();
 
 export const NOISE = /* wgsl */`
 fn hi(p: vec2i) -> f32 { var h = u32(p.x) * 374761393u + u32(p.y) * 668265263u; h = (h ^ (h >> 13u)) * 1274126177u; return f32(h ^ (h >> 16u)) * 2.3283064e-10; }
@@ -91,31 +93,39 @@ fn studio(r: vec3f, rough: f32) -> vec3f { let w = .05 + rough * .62; let k = 1.
   let top = ss(.62 - w, .62 + w, r.y) * ss(.95 + w, .5 - w * .4, abs(r.z - .1)); let key = ss(.28 + w, .28 - w * .5, abs(r.x - .55)) * ss(.3 + w, .3 - w * .5, abs(r.y - .32)) * ss(.1, -.35, r.z);
   let cool = ss(.22 + w, .22 - w * .5, abs(r.x + .72)) * ss(.36 + w, .36 - w * .5, abs(r.y - .05)); let rim = ss(.16 + w, .16 - w * .5, abs(r.y - .3)) * ss(.3, .9, r.z);
   return (vec3f(3.9, 3.7, 3.4) * top + vec3f(1.35, 1.2, 1.) * key + vec3f(.6, .8, 1.05) * cool + vec3f(1.9, 2., 2.1) * rim) * k + mix(vec3f(.03, .031, .033), vec3f(.13, .135, .14), sat(r.y * .5 + .5)); }
-fn envAt(r: vec3f, rough: f32) -> vec3f { if (F.go.z > .5) { return studio(r, rough); } let s = textureSampleLevel(tSky, samR, skyUV(vec3f(r.x, max(r.y, .012), r.z)), rough * 6.5).rgb; return mix(F.gnd.rgb + F.sunC.rgb * .05, s, ss(-.22, .1, r.y)); }
+fn envAt(r: vec3f, rough: f32) -> vec3f { if (F.go.z > .5) { return studio(r, rough); } let s = textureSampleLevel(tSky, samR, skyUV(vec3f(r.x, max(r.y, .012), r.z)), rough * 6.5).rgb; let w = .05 + rough * .3; return mix(F.gnd.rgb + F.sunC.rgb * .05, s, ss(-.08 - w * .5, .02 + w * .4, r.y)); }
+/** What a gun in hand mirrors outdoors: sky broken up by a ragged line of trees and roofs, so its metal has form. */
+fn envHeld(r: vec3f, rough: f32) -> vec3f { let s = envAt(r, rough); if (F.go.z > .5) { return s; } let a = atan2(r.z, r.x + 1e-5); let w = .03 + rough * .35; let line = .1 + .22 * tn(vec2f(a * 5.1, 3.)).x + .1 * tn(vec2f(a * 17., 9.)).y; let open = ss(line - w, line + w, r.y); let low = (F.gnd.rgb + F.sunC.rgb * .04) * (.7 + .6 * tn(vec2f(a * 9., r.y * 14.)).z); let hi = s * (1. + .9 * ss(.35, .95, r.y) * (1. - rough * .7)); return mix(low * .75, hi, open); }
 
-struct Mat { alb: vec3f, n: vec3f, g: vec3f, rough: f32, metal: f32, ao: f32, f0: f32, tr: f32 };
+/** leaf: 1 for foliage and grass; their depth also dims the sun, and light through them is warmer. fill: extra sky light, so people read in shade. held: 1 for what is in hand. */
+struct Mat { alb: vec3f, n: vec3f, g: vec3f, rough: f32, metal: f32, ao: f32, f0: f32, tr: f32, leaf: f32, fill: f32, held: f32 };
 /** Lit colour, and in w how much of it came from the sky rather than the sun: contact shade is applied to that share later. */
 fn shade(m: Mat, wp: vec3f) -> vec4f {
   let E = F.eye.xyz - wp; let dist = length(E); let v = E / max(dist, 1e-4); let nv = clamp(dot(m.n, v), .03, 1.); let L = F.sun.xyz;
   let bench = F.go.z > .5; let ar = select(around(wp), vec2f(1., 0.), bench); let sv = select(mix(sunVis(wp, m.g), .62, ss(.6, .95, F.sun.w) * .85) * cloudShade(wp), 1., bench); let nl = max(dot(m.n, L), 0.) * ss(-.04, .14, dot(m.g, L));
   let f0 = mix(vec3f(m.f0), m.alb, m.metal); let dif = m.alb * (1. - m.metal); let a = max(m.rough * m.rough, .012); let a2 = a * a; let k = a * .5;
   let h = normalize(v + L); let nh = sat(dot(m.n, h)); let vh = sat(dot(v, h)); let q = nh * nh * (a2 - 1.) + 1.;
-  let fr = f0 + (1. - f0) * p5(1. - vh); let sp = min(a2 / (q * q) * .25 / ((nl * (1. - k) + k) * (nv * (1. - k) + k)), 60.);
-  var sunL = (dif * (1. - fr) + fr * sp) * nl;
-  if (m.tr > 0.) { sunL += m.alb * m.tr * sat(.45 - dot(m.n, L) * .7) * (.42 + 1.5 * pow(sat(-dot(v, L)), 5.)); }
-  var dir = F.sunC.rgb * sv * sunL;
-  let up = m.n.y * .5 + .5; let hemi = mix(F.gnd.rgb + F.sunC.rgb * .035, F.sky.rgb, up) * mix(.86, 1.06, sv);
+  // Rough, porous stuff (soil, grass, leaves) hides its own sheen; a bright edge belongs to smooth things.
+  let sheen = select(max(sat(m.f0 * 50.), m.metal) * mix(1., .5, ss(.55, 1., m.rough) * (1. - m.metal)) * mix(1., .45, m.leaf), 1., bench);
+  let fr = f0 + (max(vec3f(select(1. - m.rough * .6, 1., bench)), f0) - f0) * p5(1. - vh) * sheen; let sp = min(a2 / (q * q) * .25 / ((nl * (1. - k) + k) * (nv * (1. - k) + k)), 60.);
+  var sunL = (dif * (1. - fr) + fr * sp * mix(1., .5, m.leaf)) * nl;
+  if (m.tr > 0.) { let back = p5(sat(-dot(v, L))); sunL += m.alb * mix(vec3f(1.), vec3f(1.3, 1.12, .6), m.leaf) * m.tr * sat(.45 - dot(m.n, L) * .7) * (mix(.42, .36, m.leaf) + mix(1.5, 2., m.leaf) * back); }
+  var dir = F.sunC.rgb * sv * sunL * mix(1., mix(.55, 1.08, sat(m.ao)), m.leaf);
+  let up = m.n.y * .5 + .5; let hemi = mix(F.gnd.rgb + F.sunC.rgb * .035, F.sky.rgb, up) * mix(.86, 1.06, sv) * (1. - .04 * F.fine.w) * (1. + m.fill * F.air.w);
   let r = mirror(-v, m.n); let c0 = vec4f(-1., -.0275, -.572, .022); let c1 = vec4f(1., .0425, 1.04, -.04); let rr = m.rough * c0 + c1; let a004 = min(rr.x * rr.x, exp2(-9.28 * nv)) * rr.x + rr.y; let ab = vec2f(-1.04, 1.04) * a004 + rr.zw;
   let ho = sat(1. + 1.4 * dot(r, m.g)); let so = sat(m.ao * 1.15) * ho * ho;
-  let amb = (dif * hemi + envAt(r, m.rough) * (f0 * ab.x + ab.y) * so * (1. - .55 * ar.y)) * ar.x * m.ao;
+  var env: vec3f; if (m.held > .5) { env = envHeld(r, m.rough); } else { env = envAt(r, m.rough); }
+  let amb = (dif * hemi + env * (f0 * ab.x * mix(1., .6, m.leaf) + ab.y * sheen) * so * (1. - .55 * ar.y)) * mix(ar.x, 1., m.fill * F.air.w) * m.ao;
   // A light under a roof does not reach the open, nor the other way round. pc.w: how much of the light is under one.
   for (var i = 0; i < 4; i++) { let p = F.pl[i]; if (p.w <= 0.) { continue; } let d = p.xyz - wp; let q2 = dot(d, d); var at = max(1. - q2 / (p.w * p.w), 0.); if (at <= 0.) { continue; } let un = select(0., 1., wp.y < textureLoad(tCover, vec2i(clamp(floor(wp.xz + m.g.xz * .9 + 512.), vec2f(0.), vec2f(1023.))), 0).r); at *= sqrt(max(mix(1. - F.pc[i].w, F.pc[i].w, un), .08)); let l = d * inverseSqrt(q2 + .001);
     let hh = normalize(v + l); let qq = sat(dot(m.n, hh)); let g2 = qq * qq * (a2 - 1.) + 1.; dir += F.pc[i].rgb * at * at * (dif * (max(dot(m.n, l), 0.) * .8 + .2) + f0 * min(a2 / (g2 * g2) * .2, 8.) * max(dot(m.n, l), 0.)); }
   let c = dir + amb; return vec4f(c, sat(lum(amb) / max(lum(c), 1e-5))); }
 
 fn horizon(d: vec3f) -> vec3f { let s = max(dot(d, F.sun.xyz), 0.); return F.fog.rgb + F.sunC.rgb * (pow(s, 6.) * .1 + pow(s, 40.) * .12); }
-fn fogK(wp: vec3f) -> f32 { let l = distance(wp, F.eye.xyz); let k = l * F.fog.w; return sat(1. - exp(-k * sqrt(k) * mix(1.35, .75, sat((wp.y - 4.) / 60.)))); }
-fn fogged(c: vec4f, wp: vec3f) -> vec4f { let k = fogK(wp) * step(F.go.z, .5); let d = normalize(wp - F.eye.xyz); return vec4f(mix(c.rgb, horizon(d), k), c.a * (1. - k)); }
+fn fogK(wp: vec3f) -> f32 { let l = distance(wp, F.eye.xyz); let k = l * F.fog.w; return sat(1. - exp(-k * sqrt(k) * mix(1.35, .75, sat((wp.y - 4.) / 60.)) * mix(1., .7, F.fine.z))); }
+/** Clear air scatters blue first: thin haze is cooler and dimmer than the horizon it ends in. */
+fn haze(d: vec3f, k: f32) -> vec3f { let thin = mix(vec3f(.62, .78, 1.05), vec3f(.92, .88, .9), F.air.x * .8); return horizon(d) * mix(vec3f(1.), thin, F.fine.z * (1. - ss(.3, .95, k))); }
+fn fogged(c: vec4f, wp: vec3f) -> vec4f { let k = fogK(wp) * step(F.go.z, .5); let d = normalize(wp - F.eye.xyz); return vec4f(mix(c.rgb, haze(d, k), k), 2. + c.a * (1. - k)); }
 
 fn wetAt(wp: vec3f, n: vec3f) -> f32 { if (F.sunC.w < .01) { return 0.; } let q = wp.xz + n.xz * .6 + (tn(wp.xz * 1.7).x - .5) * .5; return select(F.sunC.w, 0., wp.y < textureLoad(tCover, vec2i(clamp(floor(q + 512.), vec2f(0.), vec2f(1023.))), 0).r); }
 fn ripple(p: vec2f) -> vec2f { var o = vec2f(0.); for (var i = 0; i < 2; i++) { let q = p * (2.6 + f32(i) * 1.3) + f32(i) * 5.3; let g = floor(q); let h = h21(g); let t = fract(F.eye.w * 1.35 + h * 7.); let e = fract(q) - .5 - (vec2f(h21(g + 3.), h21(g + 7.)) - .5) * .5; let r = length(e); let k = r - t * .42; o += e / max(r, .01) * sin(k * 46.) * ss(.09, 0., abs(k)) * (1. - t); } return o; }

@@ -5,12 +5,14 @@ import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometr
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { clamp, rng, smooth, SURF, L, noise2, TREE_HP } from './core.js';
 import { HALF, BOUND } from './terrain.js';
+import { PointGrid, FineCell } from './spatial.js';
 import { SITES, MAP } from './maps.js';
 import { BUILD2 } from './sites.js';
 import { U, propMat, propDepth, foliageMat, foliageDepth } from './shaders.js';
 
 const GEO = {}; // shapes shared by every zone
 const GC = 8, GN = 128; // collider grid
+const CROWD = 8, PAD = 0.65; // colliders in one cell before it is cut finer; how far a body may reach in the finer cells
 const CN = 128, HN = 24, HW = HN * 2, TOUGH = 2.4; // panels that can carry holes at once, holes on each
 export const BOX = 0, CYL = 1, PRISM = 2, BAG = 3, ROCK = 4;
 const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Euler(), _p = new THREE.Vector3(), _s = new THREE.Vector3(), ZERO = new THREE.Matrix4().makeScale(0, 0, 0);
@@ -34,34 +36,55 @@ function shapeGeos() {
 export class World {
   constructor(terrain, scene) {
     this.t = terrain; this.scene = scene; this.casters = [];
-    this.grid = Array.from({ length: GN * GN }, () => []);
+    this.grid = Array.from({ length: GN * GN }, () => []); this.fine = new Array(GN * GN).fill(null); this.coverGrid = new PointGrid(16, HALF); this.indexed = false;
     this.pieces = []; this.trees = []; this.loot = []; this.cover = []; this.queue = []; this.sites = {}; this.lamps = [];
     this.stamp = 0; this.onBreak = null; this.onTree = null; this.shadowDirty = true; this.brokenLog = [];
-    this.hit = { t: 0, col: null, nx: 0, ny: 1, nz: 0, layer: 0, terrain: false };
+    this.hit = { t: 0, col: null, nx: 0, ny: 1, nz: 0, layer: 0, terrain: false }; this.seen = { t: 0, col: null, nx: 0, ny: 1, nz: 0, layer: 0, terrain: false };
     this.navDirty = []; this.doors = []; this.treeLod = []; this.small = []; this.fat = 0; this.bit = { len: 0, drawn: false };
   }
   // ------------------------------------------------------------- colliders
   addCol(c) {
     c.on = true; c.st = 0; const r = c.k === CYL ? c.hx : Math.hypot(c.hx, c.hz);
     const x0 = this._g(c.x - r), x1 = this._g(c.x + r), z0 = this._g(c.z - r), z1 = this._g(c.z + r);
-    for (let z = z0; z <= z1; z++) for (let x = x0; x <= x1; x++) this.grid[z * GN + x].push(c);
+    for (let z = z0; z <= z1; z++) for (let x = x0; x <= x1; x++) { this.grid[z * GN + x].push(c); if (this.indexed) this._refine(z * GN + x); }
     return c;
   }
   _g(v) { return clamp(Math.floor((v + HALF) / GC), 0, GN - 1); }
+  /** Once the zone stands: finer cells where it is crowded, and cover by place. */
+  _index() {
+    this.indexed = true; for (let k = 0; k < GN * GN; k++) this._refine(k);
+    this.cover.forEach((c, i) => { c.i = i; c.cell = -1; if (c.side === undefined) this.coverGrid.add(c); });
+  }
+  _refine(k) { const l = this.grid[k]; this.fine[k] = l.length > CROWD ? new FineCell(l, (k % GN) * GC - HALF, ((k / GN) | 0) * GC - HALF, GC, PAD, (c) => c.k === CYL || c.soft) : null; }
+  /** The colliders of cell k that something reaching `r` from (x, z) could touch, in the cell's own order. */
+  near(k, x, z, r) { const f = this.fine[k]; return f && r <= PAD ? f.at(x, z) : this.grid[k]; }
+  /** Mark as seen everything the full walk would have passed before collider c of cell (gx, gz). */
+  _passed(st, x0, x1, z0, gx, gz, c) {
+    for (let z = z0; z <= gz; z++) for (let x = x0; x <= (z < gz ? x1 : gx); x++) { const l = this.grid[z * GN + x]; for (let i = 0; i < l.length; i++) { if (z === gz && x === gx && l[i] === c) return i; l[i].st = st; } }
+    return 0;
+  }
+  /** Cover points in and around the square of half width r. The list is reused by the next call. */
+  coverNear(x, z, r) { return this.coverGrid.near(x, z, r); }
   /** Push a standing cylinder out of everything around it. Mutates p. */
   resolve(p, r, h, step) {
     let touched = false;
     for (let it = 0; it < 3; it++) {
       let moved = false; const st = ++this.stamp, x0 = this._g(p.x - r), x1 = this._g(p.x + r), z0 = this._g(p.z - r), z1 = this._g(p.z + r);
-      for (let gz = z0; gz <= z1; gz++) for (let gx = x0; gx <= x1; gx++) for (const c of this.grid[gz * GN + gx]) {
-        if (!c.on || c.soft || c.st === st) continue; c.st = st;
-        if (c.y + c.hy <= p.y + step || c.y - c.hy >= p.y + h) continue;
-        const dx = p.x - c.x, dz = p.z - c.z;
-        if (c.k === CYL) { const R = c.hx + r, d = Math.hypot(dx, dz); if (d < R) { const k = d > 1e-4 ? (R - d) / d : R; p.x += (d > 1e-4 ? dx : 1) * k; p.z += dz * k; moved = true; } continue; }
-        const lx = dx * c.c - dz * c.s, lz = dx * c.s + dz * c.c, hx = c.k === ROCK ? c.hx * 0.82 : c.hx, hz = c.k === ROCK ? c.hz * 0.82 : c.hz, qx = clamp(lx, -hx, hx), qz = clamp(lz, -hz, hz); let ox = lx - qx, oz = lz - qz, d = Math.hypot(ox, oz);
-        if (d >= r) continue;
-        if (d > 1e-5) { const k = (r - d) / d; ox *= k; oz *= k; } else { const px = hx - Math.abs(lx), pz = hz - Math.abs(lz); if (px < pz) { ox = (lx < 0 ? -1 : 1) * (px + r); oz = 0; } else { oz = (lz < 0 ? -1 : 1) * (pz + r); ox = 0; } }
-        p.x += ox * c.c + oz * c.s; p.z += -ox * c.s + oz * c.c; moved = true;
+      for (let gz = z0; gz <= z1; gz++) for (let gx = x0; gx <= x1; gx++) {
+        const all = this.grid[gz * GN + gx]; let l = moved ? all : this.near(gz * GN + gx, p.x, p.z, r);
+        for (let i = 0; i < l.length; i++) {
+          const c = l[i]; if (!c.on || c.soft || c.st === st) continue; c.st = st;
+          if (c.y + c.hy <= p.y + step || c.y - c.hy >= p.y + h) continue;
+          const dx = p.x - c.x, dz = p.z - c.z;
+          if (c.k === CYL) { const R = c.hx + r, d = Math.hypot(dx, dz); if (!(d < R)) continue; const k = d > 1e-4 ? (R - d) / d : R; p.x += (d > 1e-4 ? dx : 1) * k; p.z += dz * k; }
+          else {
+            const lx = dx * c.c - dz * c.s, lz = dx * c.s + dz * c.c, hx = c.k === ROCK ? c.hx * 0.82 : c.hx, hz = c.k === ROCK ? c.hz * 0.82 : c.hz, qx = clamp(lx, -hx, hx), qz = clamp(lz, -hz, hz); let ox = lx - qx, oz = lz - qz, d = Math.hypot(ox, oz);
+            if (d >= r) continue;
+            if (d > 1e-5) { const k = (r - d) / d; ox *= k; oz *= k; } else { const px = hx - Math.abs(lx), pz = hz - Math.abs(lz); if (px < pz) { ox = (lx < 0 ? -1 : 1) * (px + r); oz = 0; } else { oz = (lz < 0 ? -1 : 1) * (pz + r); ox = 0; } }
+            p.x += ox * c.c + oz * c.s; p.z += -ox * c.s + oz * c.c;
+          }
+          if (!moved) { moved = true; const at = this._passed(st, x0, x1, z0, gx, gz, c); if (l !== all) { i = at; l = all; } } // pushed somewhere new: the rest of this pass looks at everything
+        }
       }
       if (!moved) break; touched = true;
     }
@@ -70,21 +93,21 @@ export class World {
   /** Highest surface under a body that it could stand on. */
   ground(x, z, r, feet, step) {
     let y = this.t.height(x, z); this.groundLayer = -1; const st = ++this.stamp, x0 = this._g(x - r), x1 = this._g(x + r), z0 = this._g(z - r), z1 = this._g(z + r);
-    for (let gz = z0; gz <= z1; gz++) for (let gx = x0; gx <= x1; gx++) for (const c of this.grid[gz * GN + gx]) {
-      if (!c.on || c.soft || c.st === st) continue; c.st = st; const top = c.y + c.hy; if (top <= y || top > feet + step) continue;
+    for (let gz = z0; gz <= z1; gz++) for (let gx = x0; gx <= x1; gx++) { const l = this.near(gz * GN + gx, x, z, r); for (let i = 0; i < l.length; i++) {
+      const c = l[i]; if (!c.on || c.soft || c.st === st) continue; c.st = st; const top = c.y + c.hy; if (top <= y || top > feet + step) continue;
       const dx = x - c.x, dz = z - c.z;
       if (c.k === CYL) { if (dx * dx + dz * dz > (c.hx + r * 0.5) ** 2) continue; } else { const lx = Math.abs(dx * c.c - dz * c.s), lz = Math.abs(dx * c.s + dz * c.c); if (lx > c.hx + r * 0.5 || lz > c.hz + r * 0.5) continue; }
       y = top; this.groundLayer = c.lay;
-    }
+    } }
     return y;
   }
   /** Lowest underside above the feet, for standing up and jumping. */
   ceiling(x, z, r, feet) {
     let y = 1e9; const st = ++this.stamp, x0 = this._g(x - r), x1 = this._g(x + r), z0 = this._g(z - r), z1 = this._g(z + r);
-    for (let gz = z0; gz <= z1; gz++) for (let gx = x0; gx <= x1; gx++) for (const c of this.grid[gz * GN + gx]) {
-      if (!c.on || c.soft || c.st === st || c.k === CYL) continue; c.st = st; const b = c.y - c.hy; if (b < feet + 0.5 || b > y) continue;
+    for (let gz = z0; gz <= z1; gz++) for (let gx = x0; gx <= x1; gx++) { const l = this.near(gz * GN + gx, x, z, r); for (let i = 0; i < l.length; i++) {
+      const c = l[i]; if (!c.on || c.soft || c.st === st || c.k === CYL) continue; c.st = st; const b = c.y - c.hy; if (b < feet + 0.5 || b > y) continue;
       const dx = x - c.x, dz = z - c.z, lx = Math.abs(dx * c.c - dz * c.s), lz = Math.abs(dx * c.s + dz * c.c); if (lx < c.hx + r * 0.7 && lz < c.hz + r * 0.7) y = b;
-    }
+    } }
     return y;
   }
   /** Ray against terrain and pieces. Result in this.hit; returns true on a hit. `vision` also stops at bushes. */
@@ -135,7 +158,26 @@ export class World {
     const nx = ax === 0 ? sg : 0, nz = ax === 2 ? sg : 0; H.ny = ax === 1 ? sg : 0; H.nx = nx * c.c + nz * c.s; H.nz = -nx * c.s + nz * c.c;
   }
   /** Clear line between two points; bushes block sight but not bullets. */
-  clear(ax, ay, az, bx, by, bz, vision = true) { const x = bx - ax, y = by - ay, z = bz - az, d = Math.hypot(x, y, z); if (d < 0.01) return true; return !this.ray(ax, ay, az, x / d, y / d, z / d, d - 0.05, vision); }
+  clear(ax, ay, az, bx, by, bz, vision = true) {
+    const x = bx - ax, y = by - ay, z = bz - az, d = Math.hypot(x, y, z); if (d < 0.01) return true;
+    // The same walk as ray(), but the first thing in the way ends it. Pieces go first: they are what usually blocks.
+    const dx = x / d, dy = y / d, dz = z / d, max = d - 0.05, H = this.seen, st = ++this.stamp; H.t = max; H.col = null;
+    let gx = Math.floor((ax + HALF) / GC), gz = Math.floor((az + HALF) / GC); const sx = dx > 0 ? 1 : -1, sz = dz > 0 ? 1 : -1, ix = Math.abs(dx) > 1e-9 ? 1 / Math.abs(dx) : 1e9, iz = Math.abs(dz) > 1e-9 ? 1 / Math.abs(dz) : 1e9;
+    let tx = (dx > 0 ? (gx + 1) * GC - (ax + HALF) : ax + HALF - gx * GC) * ix, tz = (dz > 0 ? (gz + 1) * GC - (az + HALF) : az + HALF - gz * GC) * iz, t0 = 0;
+    for (let g = 0; g < 300 && t0 < max; g++) {
+      if (gx >= 0 && gz >= 0 && gx < GN && gz < GN) {
+        const k = gz * GN + gx, f = this.fine[k];
+        if (f) {
+          const t1 = Math.min(tx, tz, max), px = ax + dx * t0, pz = az + dz * t0, qx = ax + dx * t1, qz = az + dz * t1, i0 = f._i(Math.min(px, qx) - 0.02, f.x0), i1 = f._i(Math.max(px, qx) + 0.02, f.x0), j0 = f._i(Math.min(pz, qz) - 0.02, f.z0), j1 = f._i(Math.max(pz, qz) + 0.02, f.z0);
+          for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const l = f.shot[j * 4 + i]; for (let n = 0; n < l.length; n++) { const c = l[n]; if (c.st === st) continue; c.st = st; if (!c.on || (c.soft && !vision) || (vision && c.glass)) continue; this._rayCol(c, ax, ay, az, dx, dy, dz, H); if (H.t < max) return false; } }
+        } else { const l = this.grid[k]; for (let n = 0; n < l.length; n++) { const c = l[n]; if (c.st === st) continue; c.st = st; if (!c.on || (c.soft && !vision) || (vision && c.glass)) continue; this._rayCol(c, ax, ay, az, dx, dy, dz, H); if (H.t < max) return false; } }
+      }
+      if (tx < tz) { t0 = tx; tx += GC * ix; gx += sx; } else { t0 = tz; tz += GC * iz; gz += sz; }
+    }
+    const T = this.t; if ((dy > 0.6 && ay > T.height(ax, az))) return true;
+    for (let t = 0.5, step = 1.5; t < max + step; t += step) { const tt = t > max ? max : t, h = ay + dy * tt, g = T.height(ax + dx * tt, az + dz * tt); if (h < g) return false; if (tt >= max) break; step = clamp((h - g) * 0.45, 0.9, 9); }
+    return true;
+  }
 
   // ------------------------------------------------------------- bullet holes
   // A panel that gets shot moves from its site's mesh to this one, whose material cuts holes. Undamaged scenery pays nothing.
@@ -224,8 +266,8 @@ export class World {
   async build(progress) {
     this.geos = GEO.shape ||= shapeGeos(); this.pm = propMat(); this.pd = propDepth();
     let n = 0;
-    for (const s of SITES) { const b = new SiteBuilder(this, s); const k = s.b || s.id; (BUILD[k] || BUILD2[k])(b); b.finish(); this.sites[s.id] = b; if (n++ % 4 === 3) await progress(); }
-    this._roofs(); this._rocks(); this._carver(); this._works(); await progress(); this._trees(); this._thickets(); this.own(); await progress();
+    for (const s of SITES) { const b = new SiteBuilder(this, s); const k = s.b || s.id; const build = BUILD[k] || BUILD2[k]; if (!build) console.warn('[taskforce] missing site builder', k); else build(b); b.finish(); this.sites[s.id] = b; if (n++ % 4 === 3) await progress(); }
+    this._roofs(); this._rocks(); this._carver(); this._works(); await progress(); this._trees(); this._thickets(); this._index(); this.own(); await progress();
   }
   /** Cover the squads put up themselves. Every set is made with the zone and waits out of sight, so raising one costs the frame nothing. */
   _works() {
@@ -238,7 +280,7 @@ export class World {
     }
     this.workFrom = from; by.forEach((l, i) => { if (!l.length) return; const m = this.mesh(i, l, 'works' + i); for (const p of l) { m.setMatrixAt(p.i, ZERO); p.dead = true; } m.frustumCulled = false; m.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e5); });
   }
-  dropCol(c) { const r = Math.hypot(c.hx, c.hz), x0 = this._g(c.x - r), x1 = this._g(c.x + r), z0 = this._g(c.z - r), z1 = this._g(c.z + r); for (let z = z0; z <= z1; z++) for (let x = x0; x <= x1; x++) { const l = this.grid[z * GN + x], i = l.indexOf(c); if (i >= 0) l.splice(i, 1); } c.on = false; }
+  dropCol(c) { const r = Math.hypot(c.hx, c.hz), x0 = this._g(c.x - r), x1 = this._g(c.x + r), z0 = this._g(c.z - r), z1 = this._g(c.z + r); for (let z = z0; z <= z1; z++) for (let x = x0; x <= x1; x++) { const l = this.grid[z * GN + x], i = l.indexOf(c); if (i >= 0) { l.splice(i, 1); this._refine(z * GN + x); } } c.on = false; }
   /** Room for a wall here: ground near level, nothing solid in the way, open sky. */
   canRaise(kind, x, z, yaw) {
     if (Math.abs(x) > BOUND - 4 || Math.abs(z) > BOUND - 4) return false; const T = this.t, c = Math.cos(yaw), s = Math.sin(yaw), len = kind === 'wall' ? 2.4 : 3, y = T.height(x, z), e = len / 2; if (Math.abs(T.height(x + c * e, z - s * e) - T.height(x - c * e, z + s * e)) > len * 0.42 || Math.abs(T.height(x + s * 0.5, z + c * 0.5) - T.height(x - s * 0.5, z - c * 0.5)) > 0.55 || this.roofed(x, y + 1.5, z)) return false;
@@ -249,9 +291,9 @@ export class World {
   raise(id, x, z, yaw, mask = null) {
     const w = this.works[id]; if (!w) return null; this.lower(w); const T = this.t, c = Math.cos(yaw), s = Math.sin(yaw), e = w.len / 2, h0 = T.height(x - c * e, z + s * e), h1 = T.height(x + c * e, z - s * e), tilt = Math.atan2(h1 - h0, w.len); w.up = true; w.x = x; w.z = z; w.yaw = yaw; w.t = ++this.workN || (this.workN = 1);
     w.list.forEach((p, i) => { p.x = x + c * p.lx; p.z = z - s * p.lx; const g = Math.min(h0 + (h1 - h0) * (p.lx / w.len + 0.5), T.height(p.x, p.z) + 0.06); p.y = g + p.ly - 0.05; p.dead = !!mask && !mask[i]; p.hp = p.hp0 ?? p.hp; if (p.need0) p.needs = p.need0; _e.set(0, yaw + p.turn, tilt, 'YXZ'); p.mesh.setMatrixAt(p.i, p.dead ? ZERO : _m.compose(_p.set(p.x, p.y, p.z), _q.setFromEuler(_e), _s.set(p.sx, p.sy, p.sz))); const a = p.mesh.geometry.attributes.iInfo; a.array[p.i * 4 + 2] = g; a.needsUpdate = true; p.mesh.instanceMatrix.needsUpdate = true; if (p.col && !p.dead) { const q = p.col; q.x = p.x; q.y = p.y; q.z = p.z; q.c = c; q.s = s; this.addCol(q); this.navDirty.push(q); } });
-    for (const q of w.cov) { const d = 1.0; q.x = x + s * d * q.side; q.z = z + c * d * q.side; q.nx = -s * q.side; q.nz = -c * q.side; q.by = -1; } this.shadowDirty = true; return w;
+    for (const q of w.cov) { const d = 1.0; q.x = x + s * d * q.side; q.z = z + c * d * q.side; q.nx = -s * q.side; q.nz = -c * q.side; q.by = -1; this.coverGrid.add(q); } this.shadowDirty = true; return w;
   }
-  lower(w) { if (!w.up) return; w.up = false; for (const p of w.list) { if (p.cv >= 0) this.uncarve(p, true); if (!p.dead || p.col?.on) p.mesh.setMatrixAt(p.i, ZERO); p.dead = true; if (p.col) { this.navDirty.push({ ...p.col, on: false }); this.dropCol(p.col); } p.mesh.instanceMatrix.needsUpdate = true; } for (const q of w.cov) { q.x = q.z = 1e6; q.by = -1; } this.shadowDirty = true; }
+  lower(w) { if (!w.up) return; w.up = false; for (const p of w.list) { if (p.cv >= 0) this.uncarve(p, true); if (!p.dead || p.col?.on) p.mesh.setMatrixAt(p.i, ZERO); p.dead = true; if (p.col) { this.navDirty.push({ ...p.col, on: false }); this.dropCol(p.col); } p.mesh.instanceMatrix.needsUpdate = true; } for (const q of w.cov) { q.x = q.z = 1e6; q.by = -1; this.coverGrid.drop(q); } this.shadowDirty = true; }
   clearWorks() { for (const w of this.works) this.lower(w); }
   /** Which square metres have something overhead, and how high. Rain, wet surfaces and the sound of rain all read this. */
   _roofs() {
@@ -299,7 +341,7 @@ export class World {
     const T = this.t, M = MAP.cur, r = rng(991 + M.seed), n = { x: 0, y: 1, z: 0 }, cells = new Map(), geos = this.treeGeos;
     const open = (x, z, R) => { const st = ++this.stamp; for (let gz = this._g(z - R - 1); gz <= this._g(z + R + 1); gz++) for (let gx = this._g(x - R - 1); gx <= this._g(x + R + 1); gx++) for (const c of this.grid[gz * GN + gx]) { if (c.st === st || (c.soft && !c.thick)) continue; c.st = st; const dx = x - c.x, dz = z - c.z; if (c.thick) { if (dx * dx + dz * dz < 1.7) return false; continue; } if (c.k === CYL) { if (Math.hypot(dx, dz) < c.hx + R) return false; } else if (Math.abs(dx * c.c - dz * c.s) < c.hx + R && Math.abs(dx * c.s + dz * c.c) < c.hz + R) return false; } return true; };
     const put = (x, z) => {
-      const s = r.range(0.86, 1.28); if (Math.abs(x) > BOUND - 4 || Math.abs(z) > BOUND - 4 || T.path(x, z) > 0.12) return; T.normal(x, z, n); if (n.y < 0.8 || !open(x, z, s)) return;
+      const s = r.range(0.86, 1.28); if (Math.abs(x) > BOUND - 4 || Math.abs(z) > BOUND - 4 || T.path(x, z) > 0.12 || this.nearSite(x, z, 1)?.clean) return; T.normal(x, z, n); if (n.y < 0.8 || !open(x, z, s)) return;
       const sp = T.snow(x, z) > 0.5 ? 9 : T.dry(x, z) > 0.5 ? 8 : 7, y = T.height(x, z) - 0.1, v = r.range(0.82, 1.12), tint = sp === 8 ? [v * 1.05, v, v * 0.72] : sp === 9 ? [v, v, v] : [0.66 * v, 0.84 * v, 0.6 * v], k = sp + '_' + Math.floor((x + 512) / 256) + '_' + Math.floor((z + 512) / 256);
       if (!cells.has(k)) cells.set(k, { sp, list: [] }); cells.get(k).list.push({ x, y, z, s, yaw: r() * 6.28, tint }); this.addCol({ k: CYL, soft: true, thick: true, x, y: y + 0.95 * s, z, hx: 1.45 * s, hy: 1, hz: 1.42 * s, c: 1, s: 0, lay: L.GRASS });
     };

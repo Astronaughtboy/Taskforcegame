@@ -5,7 +5,7 @@ import { buildSurfaceArray, buildFoliageAtlas } from '../textures.js';
 import { fetchScans } from './scans.js';
 import { U, skyMat, grassMat, heldMat, layMat } from '../shaders.js';
 
-const _v = new THREE.Vector3();
+const _v = new THREE.Vector3(), _c = new THREE.Color();
 export class WebGL {
   constructor(canvas, settings) {
     this.kind = 'webgl2'; const r = this.r = new THREE.WebGLRenderer({ canvas, antialias: settings.tier !== 'low', powerPreference: 'high-performance', stencil: false, alpha: false }); r.autoClear = false; r.info.autoReset = false; r.outputColorSpace = THREE.LinearSRGBColorSpace; r.shadowMap.enabled = false; r.setPixelRatio(1);
@@ -20,7 +20,7 @@ export class WebGL {
     game.terrain.buildMesh(game.scene, game.world.casters); for (const k of game.world.casters) k.mesh.layers.enable(1); this.shAt = { x: 1e9, z: 0, t: -1 };
     if (!this.sky) { const sky = this.sky = new THREE.Mesh(new THREE.SphereGeometry(900, 24, 16), skyMat()); sky.frustumCulled = false; sky.renderOrder = 1; game.scene.add(sky); this._grass(game); this._shadow(game); } return true;
   }
-  _grass(game) { if (this.grass) { game.scene.remove(this.grass); this.grass.geometry.dispose(); this.grass.material.dispose(); } const t = game.tier, n = t.grass, r = rng(8), P = [], T = [], I = []; for (let b = 0; b < 4; b++) { const a = b * 2.4, ox = Math.cos(a) * 0.05 * b, oz = Math.sin(a) * 0.05 * b, dx = Math.cos(a + 1.3) * 0.0135, dz = Math.sin(a + 1.3) * 0.0135, k = 0.1 + b * 0.035, lx = Math.cos(a) * k, lz = Math.sin(a) * k, h = [1, 0.72, 0.86, 0.58][b], q = P.length / 3; P.push(ox, 0, oz, ox - dx + lx * 0.3, h * 0.52, oz - dz + lz * 0.3, ox + dx + lx * 0.3, h * 0.52, oz + dz + lz * 0.3, ox + lx, h, oz + lz); T.push(0, 0.52, 0.52, 1); I.push(q, q + 2, q + 1, q + 1, q + 2, q + 3); } const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('aTip', new THREE.Float32BufferAttribute(T, 1)); g.setIndex(I); const ip = new Float32Array(n * 4); for (let i = 0; i < n * 4; i++) ip[i] = r(); g.setAttribute('iPos', new THREE.InstancedBufferAttribute(ip, 4)); g.instanceCount = n; this.grass = new THREE.Mesh(g, grassMat(t.gr)); this.grass.frustumCulled = false; game.scene.add(this.grass); if (U.uSurf.value.anisotropy !== t.aniso) { U.uSurf.value.anisotropy = t.aniso; U.uSurf.value.needsUpdate = true; } }
+  _grass(game) { if (this.grass) { game.scene.remove(this.grass); this.grass.geometry.dispose(); this.grass.material.dispose(); } const t = game.tier, n = t.grass, r = rng(8), P = [], T = [], I = []; const nb = game.tierName === 'low' ? 4 : 6; for (let b = 0; b < nb; b++) { const a = b * 2.4, s = 0.04 + 0.035 * b, ox = Math.cos(a) * s, oz = Math.sin(a) * s, dx = Math.cos(a + 1.3) * 0.012, dz = Math.sin(a + 1.3) * 0.012, k = 0.12 + (b % 4) * 0.04, lx = Math.cos(a) * k, lz = Math.sin(a) * k, h = [1, 0.72, 0.86, 0.58, 0.8, 0.66][b], q = P.length / 3; P.push(ox - dx * 0.8, 0, oz - dz * 0.8, ox + dx * 0.8, 0, oz + dz * 0.8, ox - dx + lx * 0.3, h * 0.52, oz - dz + lz * 0.3, ox + dx + lx * 0.3, h * 0.52, oz + dz + lz * 0.3, ox + lx, h, oz + lz); T.push(0, 0, 0.52, 0.52, 1); I.push(q, q + 1, q + 2, q + 1, q + 3, q + 2, q + 2, q + 3, q + 4); } const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('aTip', new THREE.Float32BufferAttribute(T, 1)); g.setIndex(I); const ip = new Float32Array(n * 4); for (let i = 0; i < n * 4; i++) ip[i] = r(); g.setAttribute('iPos', new THREE.InstancedBufferAttribute(ip, 4)); g.instanceCount = n; this.grass = new THREE.Mesh(g, grassMat(t.gr)); this.grass.frustumCulled = false; game.scene.add(this.grass); if (U.uSurf.value.anisotropy !== t.aniso) { U.uSurf.value.anisotropy = t.aniso; U.uSurf.value.needsUpdate = true; } }
   _shadow(game) { const n = game.tier.shadow; this.shadowRT?.dispose(); const dt = new THREE.DepthTexture(n, n, THREE.UnsignedIntType); dt.compareFunction = THREE.LessEqualCompare; dt.minFilter = dt.magFilter = THREE.LinearFilter; const rt = new THREE.WebGLRenderTarget(n, n, { depthTexture: dt, depthBuffer: true, stencilBuffer: false, generateMipmaps: false }); this.shadowRT = rt; U.uShadowMap.value = dt; const c = new THREE.OrthographicCamera(-78, 78, 78, -78, 1, 520); c.layers.set(1); this.shadowCam = c; this.shAt = { x: 1e9, z: 0, t: -1 }; for (const k of game.world.casters) k.mesh.layers.enable(1); }
   /** The static world's sun shadows are redrawn only after the player has moved or something broke. */
   _shadows(game, x, y, z) {
@@ -38,11 +38,29 @@ export class WebGL {
       gl_FragColor=vec4(pow(c*.8,vec3(.4545))+(fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453)-.5)/255.,1.); }` })); q.frustumCulled = false; this.room = { s: new THREE.Scene(), c: new THREE.Camera(), q }; this.room.s.add(q); }
     const r = this.r, R = this.room, so = U.uShadowOn.value; R.q.material.uniforms.a.value = vm.cam.aspect; r.info.reset(); r.clear(); r.render(R.s, R.c); U.uShadowOn.value = 0; r.clearDepth(); r.render(vm.scene, vm.cam); U.uShadowOn.value = so;
   }
+  /** What the air is like here, and how far the eye has opened: there is no meter, so it goes by the ground, the weather and whether a roof is overhead. */
+  _air(game, o) {
+    const tier = game.tierName === 'low' ? 0 : game.tierName === 'medium' ? 1 : 2; if (o.star) { U.uAir.value.set(0, 0, 0, 1); U.uLook.value.set(tier, 0); return; }
+    const e = U.uEye.value, T = game.terrain, W = game.world, dry = T.dry(e.x, e.z), sn = T.snow(e.x, e.z), cl = U.uCloud.value, wf = game.weather?.v?.fog ?? 1, c01 = (v) => Math.min(1, Math.max(0, v));
+    let inn = 0; if (W.cov) for (let j = 0; j < 5; j++) if (W.roofed(e.x + (j === 1 ? 1.5 : j === 2 ? -1.5 : 0), e.y, e.z + (j === 3 ? 1.5 : j === 4 ? -1.5 : 0))) inn += 0.2;
+    const now = performance.now(), dt = Math.min(0.1, (now - (this.airT || now)) / 1000); this.airT = now; this.inn = this.inn === undefined ? inn : this.inn + (inn - this.inn) * (1 - Math.exp(-dt * 3));
+    const ex = (1 - 0.15 * dry - 0.08 * sn) * (1 + 0.05 * cl) * (1 + 0.8 * this.inn); U.uAir.value.set(dry, sn, c01(1 - (wf - 1) * 1.6) * (1 - c01(cl) * 0.7), ex); U.uLook.value.set(tier, 1);
+  }
   /** o.vm: what is in hand, drawn over everything. */
   frame(game, cam, o = {}) {
-    if (o.bench) { this._room(o.vm); return; }
+    if (o.bench) { U.uAir.value.set(0, 0, 0, 1); U.uLook.value.y = 0; this._room(o.vm); return; }
+    this._air(game, o);
     const r = this.r, e = U.uEye.value, W = game.world; game.terrain.updateLod(e.x, e.z); W.updateLod(e.x, e.z); this.grass.visible = !o.star; this.sky.position.copy(e); r.info.reset(); this._shadows(game, e.x + (o.ahead ? -Math.sin(o.ahead.yaw) * 28 : 0), e.y - 2, e.z + (o.ahead ? -Math.cos(o.ahead.yaw) * 28 : 0)); r.clear(); r.render(game.scene, cam); game.draws = r.info.render.calls; game.tris = r.info.render.triangles; game.shadowDraws = 0;
-    if (o.vm) { r.clearDepth(); r.render(o.vm.scene, o.vm.cam); }
+    if (o.vm) { r.clearDepth(); if (o.vm.lens) { const G = this._glass(), u = G.q.material.uniforms, B = o.vm.barrel; u.c.value.fromArray(o.vm.lens); u.k.value = B ? B.k : 0; if (B) this._fore(o.vm, B, G); r.render(G.s, G.c); } r.render(o.vm.scene, o.vm.cam); }
+  }
+  /** The front of the gun, seen from its scope: everything else in hand is put away for that one picture. */
+  _fore(vm, B, G) {
+    const r = this.r, off = G.off; off.length = 0; for (const up of [vm.rig, vm.gun]) for (const o of up.children) if (o.visible && o !== vm.gun && !B.parts.includes(o)) { o.visible = false; off.push(o); }
+    r.getClearColor(_c); const a = r.getClearAlpha(); r.setRenderTarget(G.rt); r.setClearColor(0x000000, 0); r.clear(true, true, false); r.render(vm.scene, B.cam); r.setRenderTarget(null); r.setClearColor(_c, a); for (const o of off) o.visible = true;
+  }
+  /** A disc that writes depth at the near plane, so nothing in hand covers the glass of a scope, and lays the barrel into it when that shows. */
+  _glass() {
+    if (this.glass) return this.glass; const q = new THREE.Mesh(new THREE.CircleGeometry(1, 96), new THREE.ShaderMaterial({ depthFunc: THREE.AlwaysDepth, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor, uniforms: { c: { value: new THREE.Vector4() }, k: { value: 0 }, pic: { value: null } }, vertexShader: 'uniform vec4 c; varying vec2 u; void main(){ u=position.xy*.5+.5; gl_Position=vec4(c.xy+position.xy*c.zw,-1.,1.); }', fragmentShader: 'uniform float k; uniform sampler2D pic; varying vec2 u; void main(){ vec4 s=vec4(0.); if(k>0.) for(int i=0;i<12;i++){ float f=float(i), a=f*2.39996; s+=texture2D(pic,u+vec2(cos(a),sin(a))*sqrt((f+.5)/12.)*.007); } gl_FragColor=s/12.*k*.95*smoothstep(.1,.2,1.-u.y*2.); }' })); q.frustumCulled = false; const rt = new THREE.WebGLRenderTarget(384, 384, { samples: this.low ? 0 : 4, depthBuffer: true, stencilBuffer: false, generateMipmaps: false }); q.material.uniforms.pic.value = rt.texture; this.glass = { s: new THREE.Scene(), c: new THREE.Camera(), q, rt, off: [] }; this.glass.s.add(q); return this.glass;
   }
   /** A gun's two pictures, a strip at a time, turned into the two its shader reads. */
   /** The real bodies, for the meshes soldiers.js keeps ready. */
@@ -62,7 +80,7 @@ export class WebGL {
   drop(q) { q.dispose(); }
   /** Hands every shader to the driver at once and waits without holding the page, so the first frame finds them done. */
   async prep(game, cam) {
-    const r = this.r, W = game.world, vm = game.player.vm; this._lay(); if (!this.spare) { const g = new THREE.BufferGeometry(); for (const [k, n] of [['position', 3], ['normal', 3], ['uv', 2], ['aMat', 1]]) g.setAttribute(k, new THREE.Float32BufferAttribute(new Float32Array(3 * n), n)); this.spare = new THREE.Mesh(g, heldMat(new THREE.Texture(), new THREE.Texture())); this.spare.visible = false; } vm.scene.add(this.spare); const all = [r.compileAsync(this.lay.s, this.lay.c), r.compileAsync(game.scene, cam), r.compileAsync(vm.scene, vm.cam)]; for (const k of W.casters) { k.mat = k.mesh.material; k.mesh.material = k.depth; } all.push(r.compileAsync(game.scene, cam)); for (const k of W.casters) k.mesh.material = k.mat;
+    const r = this.r, W = game.world, vm = game.player.vm; this._lay(); const G = this._glass(); if (!this.spare) { const g = new THREE.BufferGeometry(); for (const [k, n] of [['position', 3], ['normal', 3], ['uv', 2], ['aMat', 1]]) g.setAttribute(k, new THREE.Float32BufferAttribute(new Float32Array(3 * n), n)); this.spare = new THREE.Mesh(g, heldMat(new THREE.Texture(), new THREE.Texture())); this.spare.visible = false; } vm.scene.add(this.spare); const all = [r.compileAsync(this.lay.s, this.lay.c), r.compileAsync(G.s, G.c), r.compileAsync(game.scene, cam), r.compileAsync(vm.scene, vm.cam)]; for (const k of W.casters) { k.mat = k.mesh.material; k.mesh.material = k.depth; } all.push(r.compileAsync(game.scene, cam)); for (const k of W.casters) k.mesh.material = k.mat;
     await Promise.race([Promise.allSettled(all), new Promise((q) => setTimeout(q, 6000))]);
   }
   warm(game, cam) { for (const q of game.world.casters) q.mesh.frustumCulled = false; this.frame(game, cam, { vm: game.player.vm }); for (const q of game.world.casters) q.mesh.frustumCulled = true; this.r.getContext().finish(); }

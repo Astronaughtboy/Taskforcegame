@@ -5,7 +5,7 @@ import { REAL } from './real.js';
 import { WEAPONS } from './weapons.js';
 import { varyLight } from './vary.js';
 import { openHands } from './hands.js';
-import { attModel, fitTrim, fitZ, REAL_FIT } from './parts.js';
+import { attModel, fitTrim, fitZ, REAL_FIT, shapeOf, ASIDE } from './parts.js';
 
 const files = new Map();
 /** The build zips the .bin files (vite.config.js); the dev server hands them out as they are. */
@@ -31,7 +31,8 @@ export const picReady = () => !!small;
 const pics = new Map();
 /** A part as its small picture shows it: the real one where there is one. */
 export function attPic(slot, n, mini) {
-  const id = mini ? null : REAL_FIT[slot + '.' + n], a = id && small?.[id]; if (!a) return attModel(slot, n, mini); const key = slot + '.' + n; let g = pics.get(key); if (g) return g; const t = fitTrim(slot, n), L = [[a, fitZ(slot, n)], ...(t ? [[t, 0]] : [])], P = [], N = [], C = []; for (const [q, z] of L) { const A = q.attributes, ix = q.index?.array, T = ix ? ix.length : A.position.count; for (let i = 0; i < T; i++) { const j = ix ? ix[i] : i; P.push(A.position.getX(j), A.position.getY(j), A.position.getZ(j) + z); N.push(A.normal.getX(j), A.normal.getY(j), A.normal.getZ(j)); C.push(A.color.getX(j), A.color.getY(j), A.color.getZ(j)); } } g = new THREE.BufferGeometry(); for (const [k, v] of [['position', P], ['normal', N], ['color', C]]) g.setAttribute(k, new THREE.BufferAttribute(new Float32Array(v), 3)); pics.set(key, g); return g;
+  if (slot === 0 && !mini) n = shapeOf(n);
+  const id = mini ? null : REAL_FIT[slot + '.' + n], a = id && small?.[id]; if (!a) return attModel(slot, slot === 0 && n === 12 ? ASIDE : n, mini); const key = slot + '.' + n; let g = pics.get(key); if (g) return g; const t = fitTrim(slot, n), L = [[a, fitZ(slot, n)], ...(t ? [[t, 0]] : [])], P = [], N = [], C = []; for (const [q, z] of L) { const A = q.attributes, ix = q.index?.array, T = ix ? ix.length : A.position.count; for (let i = 0; i < T; i++) { const j = ix ? ix[i] : i; P.push(A.position.getX(j), A.position.getY(j), A.position.getZ(j) + z); N.push(A.normal.getX(j), A.normal.getY(j), A.normal.getZ(j)); C.push(A.color.getX(j), A.color.getY(j), A.color.getZ(j)); } } g = new THREE.BufferGeometry(); for (const [k, v] of [['position', P], ['normal', N], ['color', C]]) g.setAttribute(k, new THREE.BufferAttribute(new Float32Array(v), 3)); pics.set(key, g); return g;
 }
 
 export const fetchPeople = () => Promise.all(['people.bin', 'people.webp', 'peopled.webp'].map(get));

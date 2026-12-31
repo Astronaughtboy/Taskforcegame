@@ -5,7 +5,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { MORE } from './guns2.js';
 
-/** dmg at the chest; head x2.6, limbs x0.7. rel/relE: reload with a round chambered / empty, seconds.
+/** dmg at the chest; a head hit kills, arms x0.8, legs x0.72. rel/relE: reload with a round chambered / empty, seconds.
  *  cls: which class it is sorted under; cal: its calibre, in core.js, which decides what it does to a wall.
  *  kick: climb a shot; side: how far it walks; pat: [steady drift, weave], so each gun's burst can be learned. */
 export const WEAPONS = [
@@ -58,9 +58,15 @@ export const WEAPONS = [
   { id: 'gp11', like: 'hc45', name: 'GP-11', cls: 'pis', cal: 'p45', kind: 'Sidearm', tier: 0, dmg: 42, rpm: 330, auto: 0, mag: 7, res: 42, hip: 1.8, ads: 0.32, kick: 1.75, side: 0.5, pat: [-0.25, 1], zoom: 1.16, adsT: 0.145, rel: 1.6, relE: 2, v: 270, move: 1.12, snd: 'pis45', fall: 48, pistol: 1 },
   { id: 'an50', like: 'hc45', name: 'Anvil .50', cls: 'pis', cal: 'ae50', kind: 'Heavy sidearm', tier: 2, dmg: 70, rpm: 190, auto: 0, mag: 7, res: 35, hip: 2.6, ads: 0.22, kick: 3.6, side: 0.75, pat: [0.35, 1], zoom: 1.2, adsT: 0.19, rel: 2, relE: 2.5, v: 460, move: 1.06, snd: 'pis45', fall: 85, pistol: 1 },
   { id: 'ms12', like: 'br12', name: 'Marshal 12', cls: 'sg', cal: 'buck', kind: 'Pump shotgun', tier: 1, dmg: 14, rpm: 84, auto: 0, mag: 6, res: 30, hip: 3.7, ads: 2.6, pellets: 9, tube: 1, kick: 3.3, side: 0.9, pat: [-0.3, 1], zoom: 1.15, adsT: 0.2, rel: 3.1, relE: 3.7, v: 385, move: 0.97, snd: 'sg', fall: 24 },
+  { id: 'sledge', name: 'Sledgehammer', cls: 'kn', cal: 'p9', kind: 'Hammer', tier: 0, dmg: 92, rpm: 48, auto: 1, mag: 0, res: 0, hip: 0.5, ads: 0.5, kick: 0, side: 0, pat: [0, 1], zoom: 1, adsT: 0.2, rel: 1, relE: 1, v: 100, move: 0.94, snd: 'pis', fall: 3, noads: 1, quiet: 1, melee: 1, reach: 2.35, heavy: 1 },
+  { id: 'hatchet', name: 'Hatchet', cls: 'kn', cal: 'p9', kind: 'Axe', tier: 0, dmg: 64, rpm: 105, auto: 1, mag: 0, res: 0, hip: 0.5, ads: 0.5, kick: 0, side: 0, pat: [0, 1], zoom: 1, adsT: 0.2, rel: 1, relE: 1, v: 100, move: 1.12, snd: 'pis', fall: 3, noads: 1, quiet: 1, melee: 1, reach: 1.95 },
+  { id: 'machete', name: 'Machete', cls: 'kn', cal: 'p9', kind: 'Blade', tier: 0, dmg: 58, rpm: 120, auto: 1, mag: 0, res: 0, hip: 0.5, ads: 0.5, kick: 0, side: 0, pat: [0, 1], zoom: 1, adsT: 0.2, rel: 1, relE: 1, v: 100, move: 1.14, snd: 'pis', fall: 3, noads: 1, quiet: 1, melee: 1, reach: 2.15 },
+  { id: 'shovel', name: 'Entrenching shovel', cls: 'kn', cal: 'p9', kind: 'Tool', tier: 0, dmg: 50, rpm: 90, auto: 1, mag: 0, res: 0, hip: 0.5, ads: 0.5, kick: 0, side: 0, pat: [0, 1], zoom: 1, adsT: 0.2, rel: 1, relE: 1, v: 100, move: 1.06, snd: 'pis', fall: 3, noads: 1, quiet: 1, melee: 1, reach: 2.05 },
+  { id: 'crow', name: 'Crowbar', cls: 'kn', cal: 'p9', kind: 'Bar', tier: 0, dmg: 70, rpm: 80, auto: 1, mag: 0, res: 0, hip: 0.5, ads: 0.5, kick: 0, side: 0, pat: [0, 1], zoom: 1, adsT: 0.2, rel: 1, relE: 1, v: 100, move: 1.08, snd: 'pis', fall: 3, noads: 1, quiet: 1, melee: 1, reach: 2.2 },
 ];
 /** Everyone carries one, in the fourth slot. It cannot be dropped or swapped out. */
 export const KNIFE = WEAPONS.findIndex((w) => w.id === 'knife');
+export const meleeOf = (n) => (WEAPONS[n]?.melee ? n : KNIFE);
 /** What is bolted to vehicles. Carried on the wire as 100 and up. mag: rounds aboard; regen: seconds to bring up another; heat: per shot, for the belts that never run dry. */
 export const VGUNS = [
   { id: 'vm50', name: 'Warden .50', short: '.50 machine gun', cal: 'b50', dmg: 46, rpm: 520, auto: 1, v: 880, fall: 420, ads: 0.32, hip: 1, kick: 1.4, snd: 'lmg', heat: 0.018 },
@@ -79,9 +85,9 @@ export const fireModesFor = (w) => {
 export const wpn = (i) => (i >= 100 ? VGUNS[i - 100] : WEAPONS[i]);
 export const W_IDX = Object.fromEntries(WEAPONS.map((w, i) => [w.id, i]));
 /** Weapons by class, in the order the menus show them. An index in WEAPONS is what saves and the netcode carry, so add to the end of it, never in between. */
-export const CLASSES = [['ar', 'Assault rifles'], ['br', 'Battle rifles'], ['smg', 'SMGs'], ['sg', 'Shotguns'], ['lmg', 'Machine guns'], ['dmr', 'Marksman'], ['sr', 'Snipers'], ['pis', 'Sidearms'], ['rl', 'Launchers']].map(([k, name]) => ({ k, name, guns: WEAPONS.map((w, i) => i).filter((i) => WEAPONS[i].cls === k) }));
+export const CLASSES = [['ar', 'Assault rifles'], ['br', 'Battle rifles'], ['smg', 'SMGs'], ['sg', 'Shotguns'], ['lmg', 'Machine guns'], ['dmr', 'Marksman'], ['sr', 'Snipers'], ['pis', 'Sidearms'], ['rl', 'Launchers'], ['kn', 'Melee']].map(([k, name]) => ({ k, name, guns: WEAPONS.map((w, i) => i).filter((i) => WEAPONS[i].cls === k) }));
 export const classOf = (i) => CLASSES.find((c) => c.k === WEAPONS[i].cls);
-export const SIDEARMS = CLASSES.find((c) => c.k === 'pis').guns, PRIMARIES = CLASSES.filter((c) => c.k !== 'pis' && c.k !== 'rl').flatMap((c) => c.guns);
+export const SIDEARMS = CLASSES.find((c) => c.k === 'pis').guns, MELEE = CLASSES.find((c) => c.k === 'kn').guns, PRIMARIES = CLASSES.filter((c) => c.k !== 'pis' && c.k !== 'rl' && c.k !== 'kn').flatMap((c) => c.guns);
 /** What bots carry: mostly rifles, now and then something heavier. */
 const MIX = [[34, 'ar'], [10, 'br'], [20, 'smg'], [8, 'sg'], [8, 'lmg'], [11, 'dmr'], [7, 'sr']], BOT_NO = ['sa50', 'hs50'];
 export const botGun = (r = Math.random) => { let q = r() * 98; for (const [n, k] of MIX) if ((q -= n) <= 0) { const g = CLASSES.find((c) => c.k === k).guns.filter((i) => !BOT_NO.includes(WEAPONS[i].id)); return g[(r() * g.length) | 0]; } return 0; };

@@ -41,7 +41,12 @@ export const onPlate = (w, a, zone) => (a.armor > 0 && zone === 1 && w.pen ? (w.
 
 /** Sight settings, metres, by class. The first is how the gun comes. */
 const STEPS = { pis: [25, 50, 100], smg: [50, 100, 150, 200], sg: [25, 50, 100], ar: [100, 200, 300, 400, 500], br: [100, 200, 300, 400, 500, 600], lmg: [100, 200, 300, 400, 500, 600], dmr: [100, 200, 300, 400, 500, 600, 700, 800], sr: [100, 200, 300, 400, 500, 600, 700, 800, 900, 1000] };
-export const zeros = (w) => (w.rocket || w.melee ? null : STEPS[w.cls] || null);
+export const zeros = (w) => {
+  if (w.rocket || w.melee) return null;
+  const s = STEPS[w.cls] || null;
+  // A slow round on a long zero is still climbing at fighting range, so the shot lands high. Start those sights closer.
+  return s && w.v < 420 && s[0] >= 100 ? [50, ...s] : s;
+};
 /** The sight sits above the bore. */
 export const sightH = (w) => (w.pistol ? 0.018 : 0.042);
 /** Angle between the bore and the sight line for a round to cross it at d metres. */

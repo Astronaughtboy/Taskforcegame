@@ -67,10 +67,10 @@ export class Arms {
   }
   tint(k) { for (const h of [this.r, this.l]) { const C = h.m.geometry.attributes.color, K = this.H.kind; for (let i = 0; i < K.length; i++) if (K[i] === 1) C.setXYZ(i, k[0], k[1], k[2]); C.needsUpdate = true; } }
   /** The firing hand on its grip, or on the way to the bolt: on 0 to 1, knob where the bolt's knob is now. */
-  fire(h, on, knob, elbow, point, ads) {
+  fire(h, on, knob, elbow, point, ads, give = 0) {
     const s = S[0]; s.t.fromArray(h.t); s.q.fromArray(h.q); let a = h.a;
     // Behind a straight stock the hand sits right under the eye when aiming: it sinks out of the sight picture.
-    if (ads > 0 && h.t[2] > 0.06) { s.t.y -= ads * ads * 0.085; s.t.x -= ads * ads * 0.02; } if (on > 0) { _u.set(knob[0] + 0.03, knob[1] - 0.03, knob[2] + 0.042); s.t.lerp(_u, on); s.t.x += Math.sin(on * Math.PI) * 0.018; s.q.slerp(KQ, on); a = A2[0]; const o = Math.sin(on * Math.PI); mix(a, h.a, KNOB, on); mix(a, a, OPEN, o * 0.8); } this.put(this.r, a, s.q, s.t, point ? _d2.copy(elbow).sub(s.t).normalize() : elbow, 1.08 + (ads || 0) * 0.5);
+    if (ads > 0 && h.t[2] > 0.06) { s.t.y -= ads * ads * 0.085; s.t.x -= ads * ads * 0.02; } if (on > 0) { _u.set(knob[0] + 0.03, knob[1] - 0.03, knob[2] + 0.042); s.t.lerp(_u, on); s.t.x += Math.sin(on * Math.PI) * 0.018; s.q.slerp(KQ, on); a = A2[0]; const o = Math.sin(on * Math.PI); mix(a, h.a, KNOB, on); mix(a, a, OPEN, o * 0.8); } this.put(this.r, a, s.q, s.t, point ? _d2.copy(elbow).sub(s.t).normalize() : elbow, 1.08 + (ads || 0) * 0.5 + give);
   }
   /** Where the supporting hand is: 0 its place on the gun, 1 the magazine, 2 the bolt, 3 a loose round. c: this frame's reload. */
   _at(k, s, h, c) {
@@ -79,13 +79,15 @@ export class Arms {
     else if (k === 2) { s.t.fromArray(c.hb.t); s.t.z += c.pull; s.t.x -= c.tap * 0.045; s.q.fromArray(c.hb.q); s.a = c.hb.a; }
     else { s.t.set(c.x - 0.012, c.y - 0.04, c.z + 0.035); s.q.copy(UQ); s.a = ROUND; }
   }
-  help(h, c, elbow) {
-    const [a, b] = S; this._at(c.a, a, h, c); let A = a.a; if (c.b !== c.a && c.u > 0) { this._at(c.b, b, h, c); const k = c.u, o = Math.sin(k * Math.PI); a.t.lerp(b.t, k); a.q.slerp(b.q, k); a.t.x -= o * 0.035; a.t.y += o * (c.a === 2 || c.b === 2 ? 0.03 : -0.025); A = A2[1]; mix(A, a.a, b.a, k); mix(A, A, OPEN, o * 0.85); } _d2.copy(elbow).sub(a.t).normalize(); this.put(this.l, A, a.q, a.t, _d2);
+  help(h, c, elbow, give = 0) {
+    const [a, b] = S; this._at(c.a, a, h, c); let A = a.a; if (c.b !== c.a && c.u > 0) { this._at(c.b, b, h, c); const k = c.u, o = Math.sin(k * Math.PI); a.t.lerp(b.t, k); a.q.slerp(b.q, k); a.t.x -= o * 0.035; a.t.y += o * (c.a === 2 || c.b === 2 ? 0.03 : -0.025); A = A2[1]; mix(A, a.a, b.a, k); mix(A, A, OPEN, o * 0.85); } _d2.copy(elbow).sub(a.t).normalize(); this.put(this.l, A, a.q, a.t, _d2, give ? 1.08 + give : undefined);
   }
   /** The left hand with nothing to do: out of the picture, by the hip. */
   idle(h, gun) { _r.copy(gun.quaternion).invert(); _u.set(h.left ? -0.2 : 0.2, -0.46, -0.3).sub(gun.position).applyQuaternion(_r); _w.set(h.left ? -0.3 : 0.3, -0.85, 0.05).sub(gun.position).applyQuaternion(_r).sub(_u).normalize(); this.put(h, OPEN, _oq2.copy(_r), _u, _w); }
   free(parent) { parent.remove(this.r.m, this.l.m); }
 }
 const _d2 = new THREE.Vector3(), _oq2 = new THREE.Quaternion();
+/** How the forearm of a placed hand lies in the space of its parent: carries points of the open arm there, mirrored for the left. */
+export function forearm(H, wrist, q, t, left, out) { const c = H.joints[15]; out.compose(_p.set(0, 0, 0), _q.fromArray(wrist), I3); _a.fromArray(c).applyMatrix4(out); out.setPosition(c[0] - _a.x, c[1] - _a.y, c[2] - _a.z); G.compose(t, q, I3); if (left) G.multiply(MIR); return out.premultiply(G); }
 /** Where a point of the open hand hanging on joint j has gone (hand space), after bend(). */
 export const moved = (j, p, out) => out.set(p[0], p[1], p[2]).applyMatrix4(M[j]);

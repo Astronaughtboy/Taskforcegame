@@ -57,11 +57,11 @@ export const MAPS = {
     relief: (x, z, base) => 16 + base * 0.62 - 19 * smooth(96, 52, far(x, z, 172, 122)) + 14 * bump(x, z, -322, 206, 5200),
   },
   arena: {
-    name: 'Depot Yard', note: 'Compact industrial combat zone', seed: 51, windy: 0.75, snowL: [-4000, -4100], sun: [0.55, 0.62, 0.35], rocks: 0.25, wood: -0.2, leaf: 0.25,
+    name: 'Depot Yard', note: 'Compact industrial combat zone', small: true, seed: 51, windy: 0.75, snowL: [-4000, -4100], sun: [0.55, 0.62, 0.35], rocks: 0.25, wood: -0.2, leaf: 0.25,
     sites: [
       { id: 'base0', b: 'checkpoint', name: 'Viper Gate', x: -112, z: 0, r: 34 }, { id: 'base1', b: 'checkpoint', name: 'Raven Gate', x: 112, z: 0, r: 34 },
-      { id: 'yard', b: 'factory', name: 'Central Depot', x: 0, z: 0, r: 54, sector: 0 },
-      { id: 'north', b: 'depot', name: 'North Loading Bay', x: 0, z: -82, r: 25 }, { id: 'south', b: 'camp', name: 'South Service Yard', x: 0, z: 82, r: 25 },
+      { id: 'yard', b: 'factory', name: 'Central Depot', x: 0, z: 0, r: 54, sector: 1 },
+      { id: 'north', b: 'depot', name: 'North Loading Bay', x: 0, z: -82, r: 25, sector: 0 }, { id: 'south', b: 'camp', name: 'South Service Yard', x: 0, z: 82, r: 25, sector: 2 },
       { id: 'west', b: 'bunker', name: 'West Storehouse', x: -76, z: -68, r: 22 }, { id: 'east', b: 'cabin', name: 'East Storehouse', x: 76, z: 68, r: 22 },
     ],
     roads: [['base0', 'yard'], ['base1', 'yard'], ['yard', 'north'], ['yard', 'south'], ['north', 'west'], ['south', 'east'], ['west', 'yard'], ['east', 'yard']],
@@ -70,13 +70,13 @@ export const MAPS = {
     relief: (x, z, base) => 15 + base * 0.12 + 1.8 * Math.sin(x * 0.025) * Math.cos(z * 0.022) + 3 * bump(x, z, 0, 0, 18000),
   },
   terminal: {
-    name: 'Container Terminal', note: 'Tight lanes, cargo stacks and loading sheds', seed: 67, windy: 0.7, snowL: [-4000, -4100], sun: [0.55, 0.62, 0.35], rocks: 0.12, wood: -0.25, leaf: 0.08,
+    name: 'Container Terminal', note: 'Tight lanes, cargo stacks and loading sheds', small: true, seed: 67, windy: 0.7, snowL: [-4000, -4100], sun: [0.55, 0.62, 0.35], rocks: 0.12, wood: -0.25, leaf: 0.08,
     sites: [
       { id: 'base0', b: 'checkpoint', name: 'Viper Gate', x: -118, z: 0, r: 30 },
       { id: 'base1', b: 'checkpoint', name: 'Raven Gate', x: 118, z: 0, r: 30 },
-      { id: 'yard', b: 'factory', name: 'Container Exchange', x: 0, z: 0, r: 48, sector: 0 },
-      { id: 'north', b: 'depot', name: 'North Loading Shed', x: 0, z: -82, r: 23 },
-      { id: 'south', b: 'depot', name: 'South Freight Shed', x: 0, z: 82, r: 23 },
+      { id: 'yard', b: 'factory', name: 'Container Exchange', x: 0, z: 0, r: 48, sector: 1 },
+      { id: 'north', b: 'depot', name: 'North Loading Shed', x: 0, z: -82, r: 23, sector: 0 },
+      { id: 'south', b: 'depot', name: 'South Freight Shed', x: 0, z: 82, r: 23, sector: 2 },
       { id: 'west', b: 'bunker', name: 'West Cargo Store', x: -76, z: -62, r: 20 },
       { id: 'east', b: 'cabin', name: 'East Cargo Store', x: 76, z: 62, r: 20 },
     ],
@@ -85,8 +85,49 @@ export const MAPS = {
     biome: () => [0, 0],
     relief: (x, z, base) => 15 + base * 0.08 + 1.2 * Math.sin(x * 0.021) * Math.cos(z * 0.024),
   },
+  derrick: {
+    name: 'Dead Derrick', note: 'Burnt-out oil field under a broken rig', small: true, seed: 79, windy: 1.1, snowL: [-4000, -4100], sun: [0.62, 0.4, -0.45], rocks: 0.3, wood: -0.4, leaf: 0.1, tint: { sun: [1.16, 0.96, 0.76], sky: [0.97, 0.95, 0.95], fog: [1.07, 0.96, 0.85] },
+    sites: [
+      { id: 'base0', b: 'checkpoint', name: 'Viper Gate', x: -130, z: 0, r: 30 }, { id: 'base1', b: 'checkpoint', name: 'Raven Gate', x: 130, z: 0, r: 30 },
+      { id: 'north', b: 'oiltanks', name: 'Tank Battery', x: 0, z: -80, r: 30, sector: 0 },
+      { id: 'mid', b: 'derrick', name: 'The Derrick', x: 0, z: 0, r: 40, sector: 1 },
+      { id: 'south', b: 'oilcamp', name: 'Rig Camp', x: 0, z: 80, r: 30, sector: 2 },
+    ],
+    roads: [['base0', 'mid'], ['base1', 'mid'], ['mid', 'north'], ['mid', 'south'], ['base0', 'north'], ['base1', 'north'], ['base0', 'south'], ['base1', 'south']],
+    militia: [], ext: ['mid'], cars: [], shots: [[-44, -30, 9, 0, 0, 8], [34, 46, 8, 0, 78, 3]], stage: [-64, 8],
+    biome: () => [1, 0],
+    relief: (x, z, base) => 14 + base * 0.14,
+  },
+  shellfall: {
+    name: 'Shellfall Square', note: 'A town square broken by artillery', small: true, seed: 83, windy: 0.8, snowL: [-4000, -4100], sun: [-0.5, 0.42, -0.5], rocks: 0.15, wood: -0.2, leaf: 0.5, tint: { sun: [1.02, 0.97, 0.9], sky: [0.93, 0.95, 0.98], fog: [0.98, 0.97, 0.95] },
+    sites: [
+      { id: 'base0', b: 'checkpoint', name: 'Viper Gate', x: -130, z: 0, r: 30 }, { id: 'base1', b: 'checkpoint', name: 'Raven Gate', x: 130, z: 0, r: 30 },
+      { id: 'north', b: 'shellchurch', name: 'Fallen Church', x: 0, z: -84, r: 30, sector: 0 },
+      { id: 'mid', b: 'shellsquare', name: 'The Square', x: 0, z: 0, r: 46, sector: 1 },
+      { id: 'south', b: 'shellrow', name: 'Market Row', x: 0, z: 84, r: 30, sector: 2 },
+    ],
+    roads: [['base0', 'mid'], ['base1', 'mid'], ['mid', 'north'], ['mid', 'south'], ['base0', 'north'], ['base1', 'north'], ['base0', 'south'], ['base1', 'south']],
+    militia: [], ext: ['mid'], cars: [], shots: [[-40, -22, 11, 4, 4, 3], [36, -52, 9, 0, -86, 6]], stage: [-64, 8],
+    biome: () => [0, 0],
+    relief: (x, z, base) => 15 + base * 0.1,
+  },
+  blown: {
+    name: 'Blown Depot', note: 'A supply depot after the magazine went up', small: true, seed: 89, windy: 0.9, snowL: [-4000, -4100], sun: [0.5, 0.45, 0.55], rocks: 0.2, wood: -0.3, leaf: 0.15, tint: { sun: [1.06, 0.95, 0.86], sky: [0.92, 0.93, 0.95], fog: [0.97, 0.94, 0.91] },
+    sites: [
+      { id: 'base0', b: 'checkpoint', name: 'Viper Gate', x: -130, z: 0, r: 30 }, { id: 'base1', b: 'checkpoint', name: 'Raven Gate', x: 130, z: 0, r: 30 },
+      { id: 'north', b: 'blownfuel', name: 'Fuel Point', x: 0, z: -82, r: 30, sector: 0 },
+      { id: 'mid', b: 'blownhall', name: 'Ground Zero', x: 0, z: 0, r: 44, sector: 1 },
+      { id: 'south', b: 'blownyard', name: 'Loading Dock', x: 0, z: 82, r: 30, sector: 2 },
+    ],
+    roads: [['base0', 'mid'], ['base1', 'mid'], ['mid', 'north'], ['mid', 'south'], ['base0', 'north'], ['base1', 'north'], ['base0', 'south'], ['base1', 'south']],
+    militia: [], ext: ['mid'], cars: [], shots: [[-44, -28, 10, 0, 0, 3], [34, 50, 8, 0, 82, 2]], stage: [-64, 8],
+    biome: () => [0.55, 0],
+    relief: (x, z, base) => 15 + base * 0.1,
+  },
 };
 export const MAP_IDS = Object.keys(MAPS);
+/** Maps compact enough to host with friends. */
+export const SMALL_IDS = new Set(MAP_IDS.filter((k) => MAPS[k].small));
 
 /** Point the shared tables at one zone. Site heights are filled in when its ground is generated. */
 export function useMap(id) {

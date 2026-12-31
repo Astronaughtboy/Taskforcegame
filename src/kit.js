@@ -8,7 +8,13 @@ const scale = (o) => (w) => { for (const k in o) w[k] *= o[k]; };
 const see = (zoom, dot = 0, scope = 0, cant = 0, lens = 0, reticle = '') => ({ zoom, dot, scope, cant, lens, reticle, zr: null });
 /** Glass with a zoom ring: how far it turns out and in, and the numbers printed at each end. */
 const ring = (m, lo, hi, a, b) => { m.zr = [lo, hi, a, b]; return m; }, RINGS = { lr338: [3.9, 9, 5, 12], kv98: [2.6, 7.7, 3.5, 10], hs50: [3.8, 9, 5, 12], sa50: [3.1, 9, 4, 12] };
-export const powerOf = (r, z) => { const p = r[2] + (r[3] - r[2]) * (z - r[0]) / (r[1] - r[0]); return (p < 9.95 ? p.toFixed(1).replace('.0', '') : Math.round(p)) + 'x'; };
+const printed = (r, z) => r[2] + (r[3] - r[2]) * (z - r[0]) / (r[1] - r[0]);
+export const powerOf = (r, z) => { const p = printed(r, z); return (p < 9.95 ? p.toFixed(1).replace('.0', '') : Math.round(p)) + 'x'; };
+/** The power printed on a scope turned to z. Fixed scopes of 3x magnify 3 times or less, stronger ones more, so what they magnify stands in for it. */
+export const zoomOf = (w, z) => (w.zr ? printed(w.zr, z) : z);
+/** Whether a scope turned to z is low power, 3x or less as printed: the front of the gun shows in the bottom of its glass. */
+export const LOW_ZOOM = 3;
+export const lowZoom = (w, z) => !!w.scope && zoomOf(w, z) < LOW_ZOOM + 0.05;
 /** f: what it does to the weapon's numbers. n: the line the loadout screen shows. g: grams, and every hundred of them slows the gun a little. */
 export const SLOTS = [
   { k: 'optic', name: 'Optic', opts: [
@@ -19,7 +25,7 @@ export const SLOTS = [
     { name: 'Scope 3-9x', n: 'Zooms for long range, poor up close', g: 640, f: (w) => { w.modes = [ring(see(4.6, 0, 1, 0, 0, 'sniper'), 2.3, 6.9, 3, 9)]; w.adsT *= 1.34; w.ads *= 0.45; w.hip *= 1.1; } },
     { name: 'Micro dot', n: 'The lightest dot, on a riser', g: 105, f: (w) => { w.modes = [see(Math.max(w.zoom, 1.25), 1)]; w.adsT *= 0.97; } },
     { name: 'Open reflex', n: 'Single lens, nothing to look through', g: 60, f: (w) => { w.modes = [see(Math.max(w.zoom, 1.2), 1)]; w.adsT *= 0.95; w.ads *= 1.06; } },
-    { name: 'Holographic + 3x', n: 'Magnifier flips in and out', g: 590, f: (w) => { w.modes = [see(Math.max(w.zoom, 1.5), 2), see(3, 2, 2, 0, 1, 'acog')]; w.adsT *= 1.1; } },
+    { name: 'Holographic + 3x', n: 'Magnifier flips in and out', g: 590, f: (w) => { w.modes = [see(Math.max(w.zoom, 1.5), 2), see(3, 2, 2, 0, 1, 'ta11')]; w.adsT *= 1.1; } },
     { name: 'Combat 4x', n: 'Fixed 4x with drop marks', g: 435, f: (w) => { w.modes = [see(3.6, 0, 2, 0, 0, 'acog')]; w.adsT *= 1.24; w.ads *= 0.6; } },
     { name: 'Variable 1-6x', n: 'Zooms from near to far, heavy', g: 730, f: (w) => { w.modes = [see(1.35, 1, 2, 0, 2), ring(see(4.6, 0, 1, 0, 1, 'sniper'), 1.9, 4.6, 2, 6)]; w.adsT *= 1.26; w.ads *= 0.62; } },
     { name: 'Side-mount 4x', n: 'Clamps to the receiver, irons stay clear', g: 580, f: (w) => { w.modes = [see(3.4, 0, 1, 0, 0, 'sniper'), see(w.zoom)]; w.adsT *= 1.22; w.ads *= 0.6; } },
@@ -39,7 +45,7 @@ export const SLOTS = [
     { name: 'March Tactical', n: 'High-magnification precision scope', g: 760, f: (w) => { w.modes = [ring(see(6, 0, 1, 0, 0, 'march'), 3, 10, 5, 20)]; w.adsT *= 1.4; w.ads *= 0.4; } },
     { name: 'VUDU 1-6x', n: 'Variable low-power combat optic', g: 610, f: (w) => { w.modes = [see(1.35, 1), ring(see(3.8, 0, 1, 0, 1, 'vudu'), 1.2, 3.8, 1, 6)]; w.adsT *= 1.2; } },
     { name: 'Nightforce ATACR', n: 'Precision variable-power scope', g: 780, f: (w) => { w.modes = [ring(see(6, 0, 1, 0, 0, 'atacr'), 2.5, 10, 4, 25)]; w.adsT *= 1.38; w.ads *= 0.4; } },
-    { name: 'Valday 1P87', n: 'Compact illuminated optic', g: 320, f: (w) => { w.modes = [see(1.5, 2, 2, 0, 0, 'valday')]; w.adsT *= 1.06; } }] },
+    { name: 'Valday 1P87', n: 'Compact illuminated optic', g: 320, f: (w) => { w.modes = [see(1.5, 2, 0, 0, 0, 'valday')]; w.adsT *= 1.06; } }] },
   { k: 'muzzle', name: 'Muzzle', opts: [
     { name: 'Factory', n: 'As it left the factory' },
     { name: 'Suppressor', n: 'Quiet, no flash, long', g: 520, f: (w) => { w.quiet = 1; w.v = Math.round(w.v * 1.01); scale({ kick: 0.88, fall: 0.92, adsT: 1.05 })(w); } },
@@ -128,7 +134,7 @@ const FIT = {
   sv10: [N0, MUZ, [0, 1, 2, 4, 3], [0, 1, 2], TAC, N0, PAD, N0, FAR, N0], dm14: [GLASS, MUZ, [0, 1, 4, 5, 3, 6], [0, 1, 2, 3], TAC, BAR, PAD, N0, FAR, OFF],
   lr338: [GLASS, [0, 1, 3], LEGS, [0, 1, 2], TAC, N0, PAD, N0, FAR, OFF], kv98: [GLASS, MUZ, LEGS, [0, 1, 2], TAC, N0, PAD, N0, [0, 1, 3, 4, 7], OFF], wr30: [GLASS, [0, 1, 4], N0, N0, N0, BAR, PAD, N0, [0, 1, 2, 4], N0], hs50: [GLASS, [0, 1], LEGS, [0, 2], TAC, N0, PAD, N0, FAR, OFF], sa50: [GLASS, [0, 1], LEGS, [0, 2], TAC, N0, PAD, N0, FAR, OFF],
   p9: [[0, 1], [0, 1, 2, 4], N0, [0, 1, 2], LAS, N0, N0, [0, 1, 2], [0, 1, 2, 3, 7], N0], hc45: [[0, 1], [0, 1, 2, 4], N0, [0, 1, 2], LAS, N0, N0, [0, 1, 2], [0, 1, 2, 7], N0], mp18: [[0, 1], [0, 1, 2, 4], N0, [0, 1, 2], LAS, N0, N0, [0, 1, 2], [0, 1, 2, 3, 7], N0], rv44: [[0, 1], N0, N0, N0, LAS, N0, N0, [0, 1, 2], [0, 1, 2], N0],
-  rl7: SLOTS.map(() => N0), knife: SLOTS.map(() => N0),
+  rl7: SLOTS.map(() => N0), knife: SLOTS.map(() => N0), sledge: SLOTS.map(() => N0), hatchet: SLOTS.map(() => N0), machete: SLOTS.map(() => N0), shovel: SLOTS.map(() => N0), crow: SLOTS.map(() => N0),
   kr54: [SIDE, MUZ, HOLD, ALLM, TAC, N0, ANY, GR, RIFLE, OFF], rk74: [SIDE, MUZ, RAIL, [0, 2, 4, 5], TAC, N0, ANY, GR, FAR, OFF], tc16: [GLASS, MUZ, RAIL, ALLM, TAC, [0, 1, 3], ANY, GR, RIFLE, OFF], tc9: [HANDY, MUZ, HOLD, [0, 1, 2, 3, 5], TAC, N0, ANY, GR, RIFLE, OFF],
   tm110: [GLASS, MUZ, RAIL, [0, 1, 2, 3], TAC, [0, 1, 3], ANY, GR, FAR, OFF], pm9k: [HANDY, [0, 1, 2, 4, 5], N0, [0, 1, 2, 3, 5], TAC, N0, [0, 1, 2], GR, RIFLE, N0], gx36c: [GLASS, MUZ, HOLD, ALLM, TAC, N0, ANY, GR, RIFLE, OFF], hr16: [GLASS, MUZ, RAIL, ALLM, TAC, BAR, ANY, GR, RIFLE, OFF],
   ax7: [GLASS, MUZ, N0, [0, 1, 2, 5], TAC, N0, [0, 5], N0, RIFLE, OFF], sx10: [N0, [0, 1, 4, 2], N0, [0, 1, 2, 3], N0, N0, N0, N0, MID, N0], mg7: [GLASS, MUZ, [0, 1, 3, 4, 6], N0, TAC, N0, [0, 1, 2, 3], GR, [0, 1, 7], OFF],
@@ -169,7 +175,7 @@ export const attNames = (n) => attOf(n).map((v, i) => (v && i < 10 ? SLOTS[i].op
 /** What an option is called on this gun: magazines by how many they hold, rounds by their calibre. */
 export const optName = (w, i, v) => { if (i === 10 && v === 8) return optName(w, 8, 0); const o = SLOTS[i].opts[v], W = WEAPONS[w]; if (i === 3 && W.mag) { const q = { mag: W.mag, rel: 1, relE: 1, kick: 1, adsT: 1 }; o.f?.(q); return v === 0 ? q.mag + '-round' : v === 2 ? 'Quick-pull ' + q.mag : v === 4 ? q.mag + '-round drum' : v === 5 ? 'Coupled ' + q.mag + 's' : q.mag + '-round ' + (v === 3 ? 'short' : 'long'); } if (i === 8 && v === 0) return W.cal === 'buck' ? 'Buckshot' : W.cal === 'slug' ? 'Rifled slug' : 'Ball'; return o.name; };
 /** Kilograms, empty, of the real pattern each is built on. */
-const KG = { kr74: 3.4, tc4: 2.9, pm9: 2.9, br12: 3.3, sv10: 4.3, rp46: 7.5, rl7: 7, p9: 0.7, bx5: 3.7, hr17: 3.6, v45: 2.7, lr338: 6.9, as12: 5.2, hc45: 1.1, mp18: 0.8, gx36: 3.6, vk9: 2.6, fs58: 4.3, pd57: 2.6, ks19: 2.1, sl12: 3.2, mg5: 7.5, dm14: 4.9, kv98: 5.8, wr30: 3.2, hs50: 12.4, sa50: 13.5, rv44: 1.3, knife: 0.3, kr54: 2.7, rk74: 4.7, tc16: 3.4, tc9: 2.6, tm110: 5.2, pm9k: 2, gx36c: 2.8, hr16: 3.3, ks12: 3.6, fs58p: 3.8, ax7: 3.6, sx10: 2.8, mg7: 5.9, cs45: 3.8, tg38: 3.4, gp11: 1.1, an50: 2, ms12: 3.1 };
+const KG = { kr74: 3.4, tc4: 2.9, pm9: 2.9, br12: 3.3, sv10: 4.3, rp46: 7.5, rl7: 7, p9: 0.7, bx5: 3.7, hr17: 3.6, v45: 2.7, lr338: 6.9, as12: 5.2, hc45: 1.1, mp18: 0.8, gx36: 3.6, vk9: 2.6, fs58: 4.3, pd57: 2.6, ks19: 2.1, sl12: 3.2, mg5: 7.5, dm14: 4.9, kv98: 5.8, wr30: 3.2, hs50: 12.4, sa50: 13.5, rv44: 1.3, knife: 0.3, sledge: 4.2, hatchet: 0.9, machete: 0.7, shovel: 1.1, crow: 1.4, kr54: 2.7, rk74: 4.7, tc16: 3.4, tc9: 2.6, tm110: 5.2, pm9k: 2, gx36c: 2.8, hr16: 3.3, ks12: 3.6, fs58p: 3.8, ax7: 3.6, sx10: 2.8, mg7: 5.9, cs45: 3.8, tg38: 3.4, gp11: 1.1, an50: 2, ms12: 3.1 };
 const statC = new Map();
 /** A weapon with its attachments worked in. Cached, so it costs a lookup. modes: its sight pictures, one sheet of numbers each. */
 export function statsFor(w, n = 0) {
@@ -205,23 +211,27 @@ export const LOOK = [
   { k: 'pack', name: 'Back', opts: [{ name: 'Assault pack' }, { name: 'Radio pack' }, { name: 'Nothing' }] },
   { k: 'skin', name: 'Skin', opts: SKIN.map((c, i) => ({ name: `Tone ${i + 1}`, sw: hex(c) })) },
   { k: 'glove', name: 'Gloves', opts: GLOVES.map((g) => ({ name: g.name, sw: hex(g.c.map((v) => v * 1.4)) })) },
+  { k: 'suit', name: 'Suit', opts: [{ name: 'Uniform' }, { name: 'Woodland ghillie', sw: '#4d5734' }, { name: 'Desert ghillie', sw: '#b59a62' }] },
 ];
 const LS = LOOK.map((l) => l.opts.length), LN = LS.reduce((a, b) => a * b, 1), lookC = new Map();
 export const packLook = (v) => pack(v, LS);
 export const lookOf = (n) => { let v = lookC.get(n); if (!v) lookC.set(n, v = unpack(n, LS)); return v; };
-export const fixLook = (n) => (Number.isInteger(n) && n >= 0 && n < LN ? n : packLook([0, 0, 0, 0, 0, 1, 0]));
+export const withGun = (look, camo = 0, wrap = 0) => (look % LN) + LN * ((camo % 8) + 8 * (wrap % 4));
+export const gunLookOf = (n) => Math.floor((n || 0) / LN) % 32;
+export const fixLook = (n) => (Number.isInteger(n) && n >= 0 && n < LN * 32 ? n : packLook([0, 0, 0, 0, 0, 1, 0, 0]));
 /** Squad bots wear the side's issue with their own small differences; militia wear what they own. */
-export const randomLook = (team, r = Math.random) => { const q = (...a) => a[(r() * a.length) | 0]; return team === 2 ? packLook([0, q(1, 2, 3, 3), q(2, 3, 3, 4, 4, 5), q(1, 1, 1, 0), q(2, 2, 2, 0), q(0, 1, 1, 2, 3), q(0, 1, 2)]) : packLook([0, q(0, 0, 0, 0, 1, 2), q(0, 0, 1, 2, 4), q(0, 0, 0, 1), q(0, 0, 1, 2), q(0, 1, 2, 3, 4, 5), q(0, 1, 2, 3)]); };
+export const randomLook = (team, r = Math.random) => { const q = (...a) => a[(r() * a.length) | 0]; return team === 2 ? packLook([0, q(1, 2, 3, 3), q(2, 3, 3, 4, 4, 5), q(1, 1, 1, 0), q(2, 2, 2, 0), q(0, 1, 1, 2, 3), q(0, 1, 2), q(0, 0, 0, 1, 2)]) : packLook([0, q(0, 0, 0, 0, 1, 2), q(0, 0, 1, 2, 4), q(0, 0, 0, 1), q(0, 0, 1, 2), q(0, 1, 2, 3, 4, 5), q(0, 1, 2, 3), 0]); };
 
 /** Parts of the soldier mesh that only some people wear. The number is the part's bit, from 1. */
-export const V = { HELM: 1, BOONIE: 2, CAP: 3, BEANIE: 4, HSET: 5, GOG: 6, MASK: 7, SHEM: 8, BEARD: 9, VEST: 10, RIG: 11, PACK: 12, RADIO: 13, HAIR: 14, BAND: 15 };
+export const V = { HELM: 1, BOONIE: 2, CAP: 3, BEANIE: 4, HSET: 5, GOG: 6, MASK: 7, SHEM: 8, BEARD: 9, VEST: 10, RIG: 11, PACK: 12, RADIO: 13, HAIR: 14, BAND: 15, GHILLIE: 16 };
 const bit = (...v) => v.reduce((m, i) => m | (1 << (i - 1)), 0);
 const HEADS = [bit(V.HELM, V.HSET), bit(V.BOONIE, V.HAIR), bit(V.CAP, V.HSET, V.HAIR), bit(V.BEANIE, V.HAIR)], FACES = [bit(V.GOG, V.MASK), bit(V.GOG), bit(V.MASK), bit(V.SHEM), bit(V.BEARD), 0], VESTS = [bit(V.VEST), bit(V.RIG)], PACKS = [bit(V.PACK), bit(V.RADIO), 0];
 /** The pieces a real body carries in its own shape, by bit from 1. Everything else a look asks for is built by soldiers.js and drawn over it. */
 export const RV = { VEST: 1, HELM: 2, GOG: 3, MASK: 4, BEARD: 5, RIG: 6, CAP: 7, PACK: 8, BAND: 9 };
 const pairC = new Map();
 /** [real pieces, built pieces] of a look. rel as in partMask; 2 is the militia, who have a body of their own. */
-export const bodyMask = (n, rel) => { const k = n * 4 + rel; let p = pairC.get(k); if (!p) { const [, h, f, ve, pa, , gl] = lookOf(n), mil = rel === 2, r = [RV.BAND], x = []; if (h === 0 && !mil) r.push(RV.HELM); else if (h === 1) x.push(V.BOONIE); else if (h === 2) { if (mil) r.push(RV.CAP); else x.push(V.CAP, V.HSET); } else if (h === 3) x.push(V.BEANIE); if (f < 2) { if (h === 0 && !mil) r.push(RV.GOG); else x.push(V.GOG); } if (f === 0 || f === 2) r.push(RV.MASK); if (f === 3) x.push(V.SHEM); if (f === 4) r.push(RV.BEARD); if (ve === 0) r.push(RV.VEST); else if (mil) r.push(RV.RIG); else x.push(V.RIG); if (pa === 0) { if (mil) r.push(RV.PACK); else x.push(V.PACK); } else if (pa === 1) x.push(V.RADIO); const hi = (gl << 16) | (rel << 18); pairC.set(k, p = [bit(...r) | hi, bit(...x) | hi]); } return p; };
+export const bodyMask = (n, rel) => { const k = n * 4 + rel; let p = pairC.get(k); if (!p) { const [, h, f, ve, pa, , gl] = lookOf(n), mil = rel === 2, r = [RV.BAND], x = []; if (h === 0 && !mil) r.push(RV.HELM); else if (h === 1) x.push(V.BOONIE); else if (h === 2) { if (mil) r.push(RV.CAP); else x.push(V.CAP, V.HSET); } else if (h === 3) x.push(V.BEANIE); if (f < 2) { if (h === 0 && !mil) r.push(RV.GOG); else x.push(V.GOG); } if (f === 0 || f === 2) r.push(RV.MASK); if (f === 3) x.push(V.SHEM); if (f === 4) r.push(RV.BEARD); if (ve === 0) r.push(RV.VEST); else if (mil) r.push(RV.RIG); else x.push(V.RIG); if (pa === 0) { if (mil) r.push(RV.PACK); else x.push(V.PACK); } else if (pa === 1) x.push(V.RADIO); // A ghillie suit takes the place of headgear, vest and pack, and bit 21 dyes the cloth under it.
+    const suit = lookOf(n)[7]; if (suit) { r.length = 0; x.length = 0; r.push(RV.BAND); x.push(V.GHILLIE); } const hi = (gl << 16) | (rel << 18) | (suit === 2 ? 1 << 20 : 0) | (suit ? 1 << 21 : 0); pairC.set(k, p = [bit(...r) | hi, bit(...x) | hi]); } return p; };
 const maskC = new Map();
 /** Bits 0-14 parts, 16-17 gloves, 18-19 arm band (0 friend, 1 enemy, 2 militia). */
-export const partMask = (n, rel) => { const k = n * 4 + rel; let m = maskC.get(k); if (m === undefined) { const v = lookOf(n); m = HEADS[v[1]] | FACES[v[2]] | VESTS[v[3]] | PACKS[v[4]] | bit(V.BAND) | (v[6] << 16) | (rel << 18); maskC.set(k, m); } return m; };
+export const partMask = (n, rel) => { const k = n * 4 + rel; let m = maskC.get(k); if (m === undefined) { const v = lookOf(n); m = ((v[7] ? bit(V.GHILLIE) : HEADS[v[1]] | FACES[v[2]] | VESTS[v[3]] | PACKS[v[4]] | bit(V.BAND)) | (v[6] << 16) | (rel << 18) | (v[7] === 2 ? 1 << 20 : 0)) >>> 0; maskC.set(k, m); } return m; };

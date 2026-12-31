@@ -4,5 +4,7 @@ dist/
 # Downloaded model and texture sources (342 MB); the packed game files are in public/
 art/
 .env*
+!.env.production
 .dev.vars
 .wrangler/
+.opengame/

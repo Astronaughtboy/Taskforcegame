@@ -11,7 +11,9 @@
   },
   "controls": "auto",
   "players": {
-    "mode": "single"
+    "mode": "private",
+    "min": 2,
+    "max": 10
   },
   "requires": {
     "desktopOnly": true

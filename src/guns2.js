@@ -18,6 +18,12 @@ function blade(put, st, flat, bright) {
   for (let i = 0; i + 1 < P.length; i++) { const a = P[i], b = P[i + 1]; q(F, a.s, a.b, b.b, b.s); q(F, a.c, a.t, b.t, b.c); q(F, a.t, a.s, b.s, b.t); q(E, a.b, a.e, b.e, b.b); q(E, a.e, a.c, b.c, b.e); }
   for (const [v, c] of [[F, flat], [E, bright]]) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); g.computeVertexNormals(); g.rotateX(-0.3); g.translate(0, -0.04, 0.012); put(g, c, 0); }
 }
+/** A side outline leaned the way a melee grip is held. pts are [z, y], same as Parts.prof. */
+function lean(put, pts, w, color) {
+  const s = new THREE.Shape(); s.setFromPoints(pts.map(([z, y]) => new THREE.Vector2(-z, y)));
+  const g = new THREE.ExtrudeGeometry(s, { depth: Math.max(0.004, w - 0.003), bevelEnabled: true, bevelThickness: 0.0014, bevelSize: 0.0014, bevelSegments: 1, curveSegments: 4 });
+  g.translate(0, 0, -(w - 0.003) / 2); g.rotateY(Math.PI / 2); g.rotateX(-0.3); g.translate(0, -0.04, 0.012); put(g, color, 0);
+}
 export const MORE = {
   knife({ b, g, k, STEEL, hi }) {
     const at = (y, z = 0) => [0, -0.04 + y * 0.9553 + z * 0.2955, 0.012 - y * 0.2955 + z * 0.9553], OL = [0.075, 0.082, 0.052], o = { rx: -0.3 }; // the grip leans the way a fist does
@@ -26,6 +32,50 @@ export const MORE = {
     k.box(0.024, 0.007, 0.05, ...at(0.0585, -0.001), STEEL, 0, { ...o, b: 0.0025 }); g.box(0.019, 0.013, 0.028, ...at(-0.0615), STEEL, 0, { ...o, b: 0.004 });
     if (hi) { for (let i = 0; i < 5; i++) b.box(0.0052, 0.0016, 0.002, ...at(0.068 + i * 0.004, 0.0132), VOID, 1, { ...o, b: 0.0003 }); for (const s of [-1, 1]) { const p = at(-0.048); b.cyl(0.0032, 0.0016, s * 0.0112, p[1], p[2], [0.3, 0.31, 0.32], 0, { ry: X, n: 8 }); } }
     return { muzzle: at(0.238), sight: [0.1, 0], fore: [0, -0.04, 0.012], magAt: [0, -0.06, 0.03], mount: {} };
+  },
+  sledge({ b, g, k, STEEL }) {
+    const at = (y, z = 0) => [0, -0.04 + y * 0.9553 + z * 0.2955, 0.012 - y * 0.2955 + z * 0.9553], o = { rx: -0.3 }, haft = { rx: -0.3 - Math.PI / 2, n: 12 }, WOOD = [0.34, 0.19, 0.09], HEAD = [0.3, 0.31, 0.32], FACE = [0.7, 0.71, 0.72], GRIP = [0.06, 0.05, 0.04], COLLAR = [0.16, 0.16, 0.17];
+    b.cyl(0.016, 0.62, ...at(0.26), WOOD, 6, haft); b.cyl(0.021, 0.16, ...at(-0.01), GRIP, 1, haft); b.cyl(0.023, 0.034, ...at(0.52), COLLAR, 0, haft);
+    // The head lies along Z, in the plane of the swing, so a face leads.
+    const p = at(0.6); b.box(0.086, 0.086, 0.28, p[0], p[1], p[2], HEAD, 0, { ...o, b: 0.007 });
+    for (const s of [-1, 1]) b.box(0.078, 0.078, 0.028, ...at(0.6, s * 0.148), FACE, 0, { ...o, b: 0.004 });
+    b.box(0.05, 0.056, 0.056, p[0], p[1], p[2], COLLAR, 0, { ...o, b: 0.003 });
+    g.box(0.026, 0.02, 0.026, ...at(-0.07), STEEL, 0, { ...o, b: 0.003 }); k.box(0.03, 0.016, 0.03, ...at(0.48), STEEL, 0, { ...o, b: 0.003 });
+    return { muzzle: at(0.68), sight: [0.22, 0], fore: [0, -0.04, 0.012], magAt: [0, -0.06, 0.03], mount: {} };
+  },
+  hatchet({ b, g, k, STEEL, WOOD }) {
+    const at = (y, z = 0) => [0, -0.04 + y * 0.9553 + z * 0.2955, 0.012 - y * 0.2955 + z * 0.9553], o = { rx: -0.3 }, haft = { rx: -0.3 - Math.PI / 2, n: 10 }, GRIP = [0.07, 0.05, 0.035];
+    b.cyl(0.012, 0.34, ...at(0.11), WOOD, 6, haft); b.cyl(0.016, 0.085, ...at(-0.03), GRIP, 1, haft);
+    // The edge leads down -Z like every other blade; the poll trails.
+    lean((q, c, m) => b.put(q, c, m), [[0.014, 0.268], [-0.02, 0.25], [-0.078, 0.232], [-0.132, 0.248], [-0.158, 0.292], [-0.15, 0.348], [-0.108, 0.378], [-0.05, 0.362], [-0.012, 0.34], [0.02, 0.346], [0.058, 0.356], [0.074, 0.318], [0.052, 0.28]], 0.018, [0.4, 0.41, 0.42]);
+    lean((q, c, m) => b.put(q, c, m), [[-0.142, 0.258], [-0.164, 0.292], [-0.156, 0.34], [-0.146, 0.3]], 0.007, [0.8, 0.81, 0.82]);
+    lean((q, c, m) => b.put(q, c, m), [[0.056, 0.292], [0.078, 0.318], [0.056, 0.344], [0.044, 0.318]], 0.026, [0.2, 0.2, 0.21]);
+    g.box(0.02, 0.014, 0.022, ...at(-0.055), STEEL, 0, { ...o, b: 0.003 }); k.box(0.022, 0.01, 0.02, ...at(0.24), STEEL, 0, { ...o });
+    return { muzzle: at(0.38), sight: [0.14, 0], fore: [0, -0.04, 0.012], magAt: [0, -0.06, 0.03], mount: {} };
+  },
+  machete({ b, g, k, STEEL }) {
+    const at = (y, z = 0) => [0, -0.04 + y * 0.9553 + z * 0.2955, 0.012 - y * 0.2955 + z * 0.9553], o = { rx: -0.3 }, OL = [0.07, 0.06, 0.04];
+    blade((q, c, m) => b.put(q, c, m), [[0.06, 0.016, -0.014, 0.0026], [0.12, 0.018, -0.02, 0.0026], [0.22, 0.018, -0.022, 0.0024], [0.3, 0.016, -0.02, 0.0022], [0.34, 0.008, -0.01, 0.0014], [0.355, 0.001, -0.002, 0.0003]], [0.12, 0.13, 0.12], [0.55, 0.56, 0.54]);
+    b.box(0.022, 0.12, 0.03, ...at(0.0), OL, 1, { ...o, b: 0.007 }); k.box(0.026, 0.008, 0.046, ...at(0.062), STEEL, 0, { ...o, b: 0.002 }); g.box(0.02, 0.014, 0.026, ...at(-0.062), STEEL, 0, { ...o, b: 0.003 });
+    return { muzzle: at(0.355), sight: [0.12, 0], fore: [0, -0.04, 0.012], magAt: [0, -0.06, 0.03], mount: {} };
+  },
+  shovel({ b, g, k, STEEL, WOOD }) {
+    const at = (y, z = 0) => [0, -0.04 + y * 0.9553 + z * 0.2955, 0.012 - y * 0.2955 + z * 0.9553], o = { rx: -0.3 }, haft = { rx: -0.3 - Math.PI / 2, n: 10 }, GRIP = [0.24, 0.15, 0.07];
+    b.cyl(0.012, 0.4, ...at(0.15), WOOD, 6, haft); b.cyl(0.016, 0.046, ...at(0.36), STEEL, 0, haft);
+    lean((q, c, m) => b.put(q, c, m), [[-0.078, 0.4], [0.078, 0.4], [0.086, 0.47], [0.07, 0.545], [0.028, 0.59], [0, 0.612], [-0.028, 0.59], [-0.07, 0.545], [-0.086, 0.47]], 0.014, [0.4, 0.41, 0.38]);
+    lean((q, c, m) => b.put(q, c, m), [[-0.02, 0.575], [0.02, 0.575], [0.012, 0.608], [0, 0.62], [-0.012, 0.608]], 0.008, [0.68, 0.68, 0.64]);
+    const grip = at(-0.015); b.box(0.014, 0.09, 0.014, -0.034, grip[1], grip[2], GRIP, 6, { ...o, b: 0.002 }); b.box(0.014, 0.09, 0.014, 0.034, grip[1], grip[2], GRIP, 6, { ...o, b: 0.002 }); b.box(0.084, 0.016, 0.018, ...at(-0.058), GRIP, 6, { ...o, b: 0.003 });
+    g.box(0.02, 0.016, 0.02, ...at(-0.074), STEEL, 0, { ...o, b: 0.003 }); k.box(0.018, 0.012, 0.018, ...at(0.32), STEEL, 0, { ...o });
+    return { muzzle: at(0.64), sight: [0.16, 0], fore: [0, -0.04, 0.012], magAt: [0, -0.06, 0.03], mount: {} };
+  },
+  crow({ b, g, k, STEEL }) {
+    const at = (y, z = 0) => [0, -0.04 + y * 0.9553 + z * 0.2955, 0.012 - y * 0.2955 + z * 0.9553], o = { rx: -0.3 }, BAR = [0.38, 0.39, 0.4], TIP = [0.7, 0.71, 0.72];
+    b.cyl(0.0135, 0.46, ...at(0.17), BAR, 0, { rx: -0.3 - Math.PI / 2, n: 12 });
+    lean((q, c, m) => b.put(q, c, m), [[-0.015, 0.36], [0.015, 0.36], [0.017, 0.43], [0.032, 0.485], [0.062, 0.522], [0.098, 0.536], [0.12, 0.518], [0.124, 0.492], [0.108, 0.476], [0.09, 0.496], [0.062, 0.492], [0.04, 0.462], [0.024, 0.424], [-0.015, 0.412]], 0.024, BAR);
+    lean((q, c, m) => b.put(q, c, m), [[0.1, 0.5], [0.122, 0.496], [0.116, 0.478], [0.098, 0.482]], 0.02, TIP);
+    lean((q, c, m) => b.put(q, c, m), [[-0.012, -0.02], [0.012, -0.02], [0.028, -0.048], [0.034, -0.078], [0.018, -0.086], [0.01, -0.07], [-0.004, -0.084], [-0.022, -0.078], [-0.03, -0.05]], 0.02, TIP);
+    g.box(0.02, 0.016, 0.02, ...at(-0.055), STEEL, 0, { ...o, b: 0.003 }); k.box(0.018, 0.012, 0.018, ...at(0.34), STEEL, 0, { ...o });
+    return { muzzle: at(0.56), sight: [0.14, 0], fore: [0, -0.04, 0.012], magAt: [0, -0.06, 0.03], mount: {} };
   },
   gx36(c) {
     const { b, s, g, k, grip, rail, rear, post, foot, pin, slot, STEEL, POLY, LIGHT, hi } = c, SH = [0.058, 0.06, 0.063];

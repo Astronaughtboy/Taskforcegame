@@ -2,12 +2,13 @@
 // the money, and each player's own machine runs their thirst.
 import { clamp, dist2 } from './core.js';
 import { WEAPONS, W_IDX, CLASSES } from './weapons.js';
+import { MEDS, MED_IDS } from './medic.js';
 
 /** The rifle nobody is ever refused. */
 export const ISSUE = W_IDX.kr74;
 /** Cash at the first drop, the least you are sent back with, and the share of it that falls with you. */
 export const START = 2000, FLOOR = 400, SPILL = 0.5;
-const COST = { ax7: 380, sx10: 210, mg7: 700, cs45: 380, tg38: 400, gp11: 60, an50: 260, ms12: 160, kr54: 180, rk74: 500, tc16: 350, tc9: 170, tm110: 800, pm9k: 120, gx36c: 330, hr16: 420, ks12: 300, fs58p: 520, kr74: 0, tc4: 250, bx5: 300, gx36: 320, vk9: 400, hr17: 450, fs58: 500, pm9: 150, v45: 180, pd57: 260, ks19: 200, br12: 120, as12: 350, sl12: 200, rp46: 600, mg5: 650, sv10: 550, dm14: 600, wr30: 450, kv98: 700, lr338: 950, hs50: 1500, sa50: 1900, rl7: 700, p9: 0, hc45: 80, mp18: 140, rv44: 160, knife: 0 };
+const COST = { ax7: 380, sx10: 210, mg7: 700, cs45: 380, tg38: 400, gp11: 60, an50: 260, ms12: 160, kr54: 180, rk74: 500, tc16: 350, tc9: 170, tm110: 800, pm9k: 120, gx36c: 330, hr16: 420, ks12: 300, fs58p: 520, kr74: 0, tc4: 250, bx5: 300, gx36: 320, vk9: 400, hr17: 450, fs58: 500, pm9: 150, v45: 180, pd57: 260, ks19: 200, br12: 120, as12: 350, sl12: 200, rp46: 600, mg5: 650, sv10: 550, dm14: 600, wr30: 450, kv98: 700, lr338: 950, hs50: 1500, sa50: 1900, rl7: 700, p9: 0, hc45: 80, mp18: 140, rv44: 160, knife: 0, sledge: 0, hatchet: 0, machete: 0, shovel: 0, crow: 0 };
 export const PRICE = WEAPONS.map((w) => COST[w.id] ?? 300);
 
 /** Every act that pays: cash, then the words that go with it. */
@@ -24,14 +25,16 @@ export const GOODS = [
   { id: 'food', n: 'Water and rations', p: 40, it: { k: 'food' } }, { id: 'frag', n: 'Two frags', p: 120, it: { k: 'frag' } }, { id: 'smoke', n: 'Two smokes', p: 80, it: { k: 'smoke' } }, { id: 'charge', n: 'Breaching charge', p: 180, it: { k: 'charge' } }];
 export const WORKS = [{ id: 'bags', n: 'Sandbag wall', p: 120, it: { k: 'bags' } }, { id: 'wall', n: 'Gabion wall', p: 260, it: { k: 'wall' } }];
 export const RIDES = [{ id: 'v_car', n: 'Field Pickup', p: 500, v: 'car' }, { id: 'v_jeep', n: 'Warden 4x4', p: 900, v: 'jeep' }, { id: 'v_heli', n: 'Kestrel', p: 2400, v: 'heli' }, { id: 'v_tank', n: 'Bastion', p: 2800, v: 'tank' }];
+export const REMOTE = [{ id: 'drone', n: 'Attack drone', p: 400, pic: 'heli', it: { k: 'drone' } }, { id: 'rccar', n: 'RC bomb car', p: 300, pic: 'car', it: { k: 'rccar' } }];
 export const ARMS = CLASSES.map((c) => ({ k: c.k, n: c.name, list: c.guns.map((w) => ({ id: 'w' + w, n: WEAPONS[w].name, p: PRICE[w] || 100, w })) }));
-const ALL = new Map([...GOODS, ...WORKS, ...RIDES, ...ARMS.flatMap((c) => c.list)].map((q) => [q.id, q]));
+export const CARE = [GOODS[0], ...MED_IDS.map((k) => ({ id: k, n: MEDS[k].n, p: MEDS[k].p, it: { k } }))];
+const ALL = new Map([...GOODS, ...CARE, ...WORKS, ...REMOTE, ...RIDES, ...ARMS.flatMap((c) => c.list)].map((q) => [q.id, q]));
 /** One line of the price list, or undefined for anything that is not on it. */
 export const ware = (id) => ALL.get(String(id));
 export const money = (n) => '$' + Math.round(n).toLocaleString('en-US');
 
 /** The most of each thing one man carries, and how many come at a time. */
-export const CAP = { med: 5, plate: 4, frag: 4, smoke: 4, charge: 3, food: 4, bags: 3, wall: 2 }, EACH = { frag: 2, smoke: 2 };
+export const CAP = { med: 5, plate: 4, frag: 4, smoke: 4, charge: 3, food: 4, bags: 3, wall: 2, drone: 2, rccar: 2, ...Object.fromEntries(MED_IDS.map((k) => [k, MEDS[k].cap])) }, EACH = { frag: 2, smoke: 2 };
 /** What a man with this much money goes in with: what he asked for, else the free rifle. */
 export function kitFor(want, cash) {
   const pis = CLASSES.find((c) => c.k === 'pis').guns, s = pis.includes(want?.s) ? want.s : W_IDX.p9, w = WEAPONS[want?.w] && !pis.includes(want.w) && WEAPONS[want.w].cls !== 'rl' && !WEAPONS[want.w].melee ? want.w : ISSUE;

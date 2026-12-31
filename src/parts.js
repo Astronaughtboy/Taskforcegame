@@ -9,6 +9,11 @@ export const OPTIC_H = [...H0, 0.036, 0.0363, 0.037, 0.0305, 0.035, 0.052, 0.043
 export const CANT = 0.7854, CANT_H = 0.047;
 /** Slots that show as parts of their own. The others change the gun itself, or cannot be seen. */
 export const SHOWN = [0, 1, 2, 3, 4, 9];
+/** The holographic sight with its magnifier swung aside. Not an optic anyone picks, so its number is clear of them all. */
+export const ASIDE = 40;
+/** Optics without a model of their own borrow the closest one. */
+const LIKE = { 12: 8, 13: 8, 14: 3, 15: 4, 16: 4, 17: 9, 18: 8, 19: 8, 20: 9, 21: 7, 22: 4, 23: 8, 24: 4, 25: 9, 26: 4, 27: 2 };
+export const shapeOf = (n) => (n === ASIDE ? 12 : LIKE[n] ?? n);
 export const hasPart = (slot, n) => n > 0 && (slot < 3 || (slot === 3 && (n === 2 || n >= 4)) || slot === 4 || slot === 9);
 
 const rail = (p, w, l, z = 0) => { p.box(w, 0.008, l, 0, 0.004, z, BL, 0, { b: 0.002 }); p.cyl(0.0052, 0.011, w / 2 + 0.003, 0.0055, z, LIGHT, 0, { ry: X, n: 8 }); };
@@ -83,6 +88,7 @@ const DARKER = [0.028, 0.029, 0.031], TANNED = [0.2, 0.165, 0.115];
 const cache = new Map();
 /** A part's shape. mini: the small sight a pistol takes. */
 export function attModel(slot, n, mini = false) {
+  if (slot === 0) n = shapeOf(n);
   if (mini || (slot < 5 && n <= (slot === 0 ? 4 : slot === 1 || slot === 2 ? 3 : slot === 3 ? 2 : 1))) return old(slot, n, mini);
   const k = slot + '.' + n + (Parts.low ? 'l' : '') + Parts.round; if (!cache.has(k)) { const p = new Parts(); make(p, slot, n); cache.set(k, p.build(0.0055)); } return cache.get(k);
 }
@@ -108,7 +114,19 @@ export function attPlace(m, slot, pistol) { const q = m.mount; void pistol; if (
 /** The point the eye goes to, [y, z, x], and how far the gun rolls for it. v: what is fitted, s: the sight picture in use. */
 export function sightOf(m, v, s, pistol) {
   if (s.cant) { const c = cantAt(m), h = CANT_H - (v[9] === 2 ? 0.006 : 0), q = Math.SQRT1_2 * h; return [c[1] + q, c[2] + (v[9] === 2 ? -0.012 : 0.005), q, CANT]; }
-  return v[0] && m.mount.o && !(v[0] === 10 && s.mode === 1) ? [m.mount.o[0] + (pistol ? MINI_H : OPTIC_H[v[0]]), m.mount.o[1], 0, 0] : [m.sight[0], m.sight[1], 0, 0];
+  return v[0] && m.mount.o && !(v[0] === 10 && s.mode === 1) ? [m.mount.o[0] + (pistol ? MINI_H : OPTIC_H[shapeOf(v[0])]), m.mount.o[1], 0, 0] : [m.sight[0], m.sight[1], 0, 0];
+}
+/** The eyepiece of each scope that can be looked through: [across, up, along, radius], measured on the model. Fitted ones from the mount and the line of sight, built-in ones from the gun's sight point. */
+const EYE_BUILT = { 3: [0, 0, 0.0575, 0.0165], 4: [0, 0, 0.1265, 0.017], 7: [0, 0, 0.0955, 0.0142], 8: [0, 0, 0.0748, 0.0155], 9: [0, 0, 0.1428, 0.0182], 10: [0, 0, 0.128, 0.0162] };
+const EYE_REAL = { 4: [0.001, -0.0005, 0.152, 0.0138], 7: EYE_BUILT[7], 8: [0, 0, 0.071, 0.0132], 9: [0, 0, 0.095, 0.0175], 10: [0, -0.001, 0.183, 0.0225] };
+const GUN_BUILT = { sv10: [0, 0, -0.009, 0.0175], lr338: [0, 0, 0.001, 0.019], kv98: [0, 0, 0.0015, 0.018], hs50: [0, 0, 0.0015, 0.02], sa50: [0, 0, 0.0015, 0.02] };
+const GUN_REAL = { sv10: [0, -0.006, -0.006, 0.0126], lr338: [0, -0.0074, -0.007, 0.0138], kv98: [-0.0005, -0.0004, 0, 0.015], hs50: [0, 0.0006, -0.002, 0.0168], sa50: [-0.0003, -0.0003, -0.004, 0.0172] };
+/** How far behind an eyepiece the eye sits: the glass's radius over that distance. */
+export const GLASS_K = 0.2;
+/** Where the eyepiece is on the gun, [x, y, z, radius], or null. s: sightOf's answer. real: whether the optic, or the gun it is part of, is the artist's model. */
+export function eyepieceOf(id, m, v, s, real) {
+  const e = v[0] && m.mount.o ? (real ? EYE_REAL : EYE_BUILT)[shapeOf(v[0])] : (real ? GUN_REAL : GUN_BUILT)[id];
+  return e ? [s[2] + e[0], s[0] + e[1], s[1] + e[2], e[3]] : null;
 }
 /** How the free hand holds what is under the barrel: 'vg' round an upright grip, 'ag' along an angled one. */
 export const gripOf = (n) => (n === 1 || n === 4 || n === 6 ? 'vg' : n === 2 ? 'ag' : '');

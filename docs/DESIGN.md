@@ -44,6 +44,15 @@ renderers run when WebGPU is available. Browsers without WebGPU get the older We
 
 Surfaces are scans of real ones from Poly Haven (CC0; list in TEXTURES.md): 16 materials, cloth, leather, gun wood, and a leaf atlas. `tools/pack.js` shrinks the originals in `art/` to 40 files, 14.7 MB, in `public/tex/`, graded to the colours the game was lit for. They ship with the game, so no other site is asked for anything. They are fetched at low priority after the renderer's own code; a surface that is not there 4.5 s later is painted by a compute shader instead and changed for the scan when it arrives. Rust in sheets, plaster fallen from brick and damp in concrete are drawn at the size of the wall in `wgsl/world.js`, because a small tile cannot hold them. Budget: 20 MB for all pictures.
 
+### Finding what is near (`src/spatial.js`)
+
+Searches around one spot look only in the squares around it. They are built to give the same answer as looking everywhere.
+
+- Colliders sit in an 8 m grid (`W.grid`). A square with more than 8 of them is cut again into 2 m squares, which walking, standing, sight lines and route finding read.
+- Cover points have a 16 m grid of their own; cover the squads build moves in it when it goes up or comes down.
+- A sight line (`W.clear`) tests colliders first and stops at the first thing in the way. It leaves `W.hit` alone.
+- People and loot stay plain lists: with under 30 people and about 100 things on the ground, a grid for them saves nothing. The loops that run every frame pass over distant ones with one cheap comparison.
+
 ## Pass criteria
 
 A checker marks each line PASS, FAIL or CANNOT TELL, with the evidence. Test machine: this one (say which GPU). Numbers name the renderer and tier.
@@ -75,6 +84,7 @@ A checker marks each line PASS, FAIL or CANNOT TELL, with the evidence. Test mac
 - B11. Cover can be built, blocks bullets and bodies, and can be destroyed.
 - B12. Input to camera is applied in the same frame; no action needs two presses; movement has no stall when changing stance, weapon or speed.
 - B13. The rules hold online: the host decides cash, damage and building, and a guest's claim is checked.
+- B14. The medical kit (`src/medic.js`) gives each injury its own answer: a tourniquet stops all bleeding fast, a splint mends limbs and is the only cure for a fracture, morphine masks pain for a while, epinephrine gives a burst of speed and wind and gets a knocked-down player up, saline brings back the most health over time. Effects that last show their time left, and each has a cost. I opens the kit, X uses the dressing, picks the tourniquet for heavy bleeding and the splint for a fracture, and falls back on the kit when dressings run out. F gives a squadmate whatever fits. Supplies are bought on their own shelf, found in the zone and taken off the dead.
 
 ### C. Ready for OpenGame
 - C0. The store text in `opengame.json` promises only what this build does. Online play is offered nowhere until the build has a relay address.
@@ -106,6 +116,8 @@ A checker marks each line PASS, FAIL or CANNOT TELL, with the evidence. Test mac
 - Two kinds of round per gun. The second ammo slot sets what K swaps to in a match (`change()` in `src/player.js`); the rounds left in the old magazine go back to the reserve. Choosing the round already in the gun swaps the two.
 - Tracers (`w.trace`): red for VIPER, green for RAVEN, amber for MILITIA. Every fourth round of machine guns and vehicle guns is one. Other bullets keep only a faint streak. A tracer has a glowing head with a minimum size, so it still shows when it flies straight away from you.
 - Zoom ring (`ring()` and `RINGS` in `src/kit.js`): only sights sold as variable zoom, 1-6x, 3-9x and the built-in sniper scopes. Wheel or + and - while aiming. Look speed follows the zoom.
+- Scopes on the gun: at every zoom the gun stays in view and the reticle sits in its eyepiece. Eyepieces are measured in `eyepieceOf` (`src/parts.js`); both renderers clear the gun from that disc. The full-screen scope is left only for a scope with no measured eyepiece.
+- Barrel in the glass (`lowZoom` in `src/kit.js`, 3x and below as printed): a second camera looks along the front of the gun (`barrelView` in `src/guncamo.js`) and both renderers lay that picture, slightly soft, into the bottom of the glass. The middle stays clear. More zoom pushes the barrel down, and past 3x it slides out of the glass.
 - Eleven slots (`SLOTS` in `src/kit.js`): optic, muzzle, underbarrel, magazine, side rail, barrel, stock, pistol grip, ammunition, second sight, second ammo. A gun only offers what the real one could take (no buffer-tube stock on a fixed-stock rifle, no coupled magazines on a belt gun), and `clash()` drops pairs that cannot sit together.
 - Parts trade: every gain costs weight, handling or noise. Weight counts, so a fully dressed gun is slower to raise.
 - A gun with two sights (magnifier, 1-6x, side mount, canted sight) switches with the `sight` key; each has its own eye point and must land in the middle of the screen.
@@ -115,7 +127,9 @@ A checker marks each line PASS, FAIL or CANNOT TELL, with the evidence. Test mac
 ## Guns in hand
 
 - Look: near-black worn steel and polymer, brighter only on edges and scratches, dust in the low places. Darkness comes from low reflectance, not from black paint; a small lift keeps the shaded side from going solid black. Both renderers carry the same recipe (`heldF` in `engine/wgsl/world.js`, `heldMat` in `src/shaders.js`): change both.
-- Hold: low right, muzzle pointing toward the middle. Bounds for every gun: nothing nearer than 12 cm, at most 22% of the picture. Sights stay centred when aimed.
+- Ready stance (`stanceOf` in `src/player.js`, setting `aimStyle`): a gun is carried against the chest and does not fire there. Holding the right mouse button brings it up to fire from the hip, and letting go lowers it. A click, shorter than a quarter second and with no shot in it, brings the sights up and leaves them up; another click, sprinting or changing guns lowers them. The crosshair shows only with the gun up, and pulling the trigger with it down says how to raise it. Settings keep the plain hold and toggle; a gamepad, melee and mounted guns work as before.
+- Hold: low right, muzzle pointing toward the middle. Out of the sights every gun sits a little lower still (`SINK` in `src/player.js`). Bounds for every gun: nothing nearer than 12 cm, at most 22% of the picture. Sights stay centred when aimed.
+- Chest carry (`CHEST` in `src/player.js`): a carried gun is drawn in close and lies flat across the chest, its side toward the body and its muzzle to the left, low in the picture. It is placed by the two hands on it, so a short gun and a long one sit alike, and both forearms come from the body. Sprinting keeps it there with a little more sway. Raising it swings the muzzle forward and out in one arc, and the gun points ahead before the first round leaves. Reloads and other work of the hands take it back out to the hip; looking around freely shows it still held at the chest.
 - 46 guns. All but the KS-12 and FS-58P stand on a model of their own; list and artists in MODELS.md. No maker name or marking may be readable on any of them.
 - Ten fittings are real models too (sights, grip, suppressor, weapon light). Drawn ones stand in until the files arrive, and on other soldiers.
 - Weapon light: side rail, key L. It uses the fourth point light, which always exists, so switching it on builds nothing.
@@ -124,4 +138,8 @@ A checker marks each line PASS, FAIL or CANNOT TELL, with the evidence. Test mac
 ## Animations
 
 - Throwing, healing, plates, building, looting, reloading, steering, mounted gun and getting in and out all have hands that do the work, and other soldiers show the same actions from outside.
-- An animation never delays the key press that started it. Eases are closed form, so they are the same at 30 and 144 frames a second.
+- Healing (`src/acts.js`): the dressing is measured off the forearm of the hand model and rides on its wrist joint, so it hugs the sleeve in every pose. The roll goes round that same axis, each turn is laid down as the roll passes, the loose strip leaves the dressing along its surface, and the flat hand presses down on it at the end.
+- Medical kit (`src/acts.js`): injectors are uncapped and pressed into the forearm, a tourniquet is strapped on and its rod twisted, a splint is laid along the forearm and strapped down, and a saline bag is held up with its line running to the arm. Whatever stays on the arm is fitted to the same measured sleeve as the dressing.
+- Sunglasses at the start of a match (`src/glasses.js`): life-size aviators with a thin polished frame, nose pads and hinged temples. The left hand lifts them from below by one temple in an arc, flicks the other temple open, turns them once to look through the lenses, brings them to the face and seats them, then opens its fingers and drops away. The hand stays closed on the frame throughout, and the head dips a little to meet them. With reduced motion they simply stand in view.
+- Their lenses are see-through on both renderers: one pass tints what lies behind (darker at the top), a second adds the reflection of the sky and the sun. They are drawn after everything solid and write no depth (`LENS` in `engine/wgsl/world.js`, `lensMats` in `src/shaders.js`). The frame is drawn in the same place, so that the whole pair can melt into the tint over the picture as it is seated.
+- An animation never delays the key press that started it, except that a gun has to come up before it fires (below). Eases are closed form, so they are the same at 30 and 144 frames a second.

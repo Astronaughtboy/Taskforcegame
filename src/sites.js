@@ -108,3 +108,103 @@ export const BUILD2 = {
     let H = b.house(0, -13, 0, 13.5, 7.5, { lay: L.PLASTER, roof: 'flat', uv: 0.35, tint: [1.08, 1.05, 1] }); b.furnish(H, 13.5, 7.5, 5); b.loot(-2, 0.2, -13, 2); H = b.house(-16, 6, 0.1, 9, 7.5, { lay: L.BRICK, uv: 0.45, roofLay: L.CORRUGATED, chimney: false }); b.loot(-16, 0.2, 6, 2); b.car(7.5, 1, 1.5, [0.9, 0.42, 0.32]); b.car(12, -4, 0.4, [0.45, 0.6, 0.75]); b.truck(-7, 14, 0.2, [0.85, 0.4, 0.32], true); b.bags(8, 9, 0.2, 5); b.bags(-9, -4, 1.4, 4); b.jersey(16, 4, 1.5, 2); b.add(BOX, 11, 3, 9, 0.3, 6, 0.3, { lay: L.METAL, tint: [1.5, 1.5, 1.5], cover: false, hp: 500 }); b.add(BOX, 11, 6.4, 9, 2.6, 1.8, 0.3, { lay: L.METAL, tint: [1.6, 0.5, 0.42], col: false }); kit(b, [[9, -11, 1], [-14, -8, 0.9]], [[-9.6, -10, 1], [17, -9, 1], [16.2, -9.4]]); b.loot(9, 0, 6, 1);
   },
 };
+
+// ---- the war-damaged compact zones: Dead Derrick, Shellfall Square, Blown Depot
+const SOOT = [0.34, 0.31, 0.29], BURNT = [0.5, 0.33, 0.24], SCORCH = [0.6, 0.55, 0.5];
+/** A heap of broken masonry or scrap. Solid. */
+const heap = (b, x, z, s, tint = SCORCH, lay = L.BRICK) => { b.add(ROCK, x, s * 0.14, z, s * 1.5, s * 0.75, s * 1.2, { yaw: x + z, lay, tint, uv: 0.6, hp: 1e9 }); for (let i = 0; i < 5; i++) { const a = i * 2.4 + x; b.add(BOX, x + Math.cos(a) * s, 0.08, z + Math.sin(a) * s, 0.5, 0.18, 0.28, { yaw: a * 1.7, lay, tint, uv: 1, col: false }); } };
+/** Shell hole: a scorched patch ringed with thrown-up stone. Low enough to step over. */
+const crater = (b, x, z, r) => { b.add(CYL, x, 0.02, z, r * 1.7, 0.05, r * 1.7, { lay: L.ROCK, tint: [0.2, 0.18, 0.16], uv: 0.5, col: false }); const n = Math.round(r * 4); for (let i = 0; i < n; i++) { const a = i / n * 6.283 + x; b.add(ROCK, x + Math.cos(a) * r, 0.06, z + Math.sin(a) * r, 0.9, 0.34, 0.7, { yaw: a, lay: L.ROCK, tint: [0.55, 0.47, 0.4], uv: 0.8, hp: 1e9, col: false }); } };
+/** Roofless shell of a building: ragged walls with a doorway in front and back. Every column can be shot away. */
+function ruin(b, x, z, yaw, W, D, h, o = {}) {
+  const f = b.frame(x, z, yaw), lay = o.lay ?? L.BRICK, tint = o.tint || [0.95, 0.88, 0.82];
+  const side = (x0, z0, x1, z1, door, k) => { const len = Math.hypot(x1 - x0, z1 - z0), n = Math.max(1, Math.round(len / 1.5)), ax = x0 !== x1; for (let i = 0; i < n; i++) { if (door && i === n >> 1) continue; const t = (i + 0.5) / n, [px, pz] = f.at(x0 + (x1 - x0) * t, z0 + (z1 - z0) * t), end = i === 0 || i === n - 1, q = Math.abs(Math.sin((i + 1) * 12.9 + k * 4.7 + x)), ht = end ? h * (0.75 + q * 0.3) : h * (0.22 + q * q * 0.7); b.add(BOX, px, ht / 2, pz, ax ? len / n : 0.34, ht, ax ? 0.34 : len / n, { yaw, lay, tint, uv: 0.4, hp: 650, cover: ht < 1.9 }); } };
+  side(-W / 2, -D / 2, W / 2, -D / 2, true, 1); side(-W / 2, D / 2, W / 2, D / 2, true, 2); side(-W / 2, -D / 2 + 0.34, -W / 2, D / 2 - 0.34, false, 3); side(W / 2, -D / 2 + 0.34, W / 2, D / 2 - 0.34, false, 4);
+  const [hx, hz] = f.at(W * 0.28, D * 0.22); heap(b, hx, hz, 1.1, tint, lay);
+}
+/** Oil pump left mid-stroke. */
+function pumpjack(b, x, z, yaw) { const f = b.frame(x, z, yaw), A = (lx, y, sx, sy, sz, o = {}) => { const [a, c] = f.at(lx, 0); b.add(o.shape ?? BOX, a, y, c, sx, sy, sz, { yaw, lay: L.METAL, tint: BURNT, uv: 0.6, hp: 1e9, cover: false, ...o }); }; A(0, 0.2, 6, 0.4, 1.8, { lay: L.CONCRETE, tint: DARK }); A(0, 2.1, 0.5, 3.6, 0.9); A(0, 4.1, 6.4, 0.45, 0.4, { rz: 0.22, col: false }); A(3.3, 4.5, 0.7, 1.7, 0.6, { col: false }); A(3.4, 2.1, 0.14, 3.6, 0.14, { col: false }); A(-2.3, 1.1, 1.6, 1.4, 1.3); }
+Object.assign(BUILD2, {
+  derrick(b) {
+    b.add(BOX, 0, 0.06, 0, 13, 0.12, 13, { lay: L.CONCRETE, uv: 0.2, tint: SCORCH, hp: 1e9, cover: false });
+    // Four legs lean in; the top third of the rig has come down.
+    const leg = { lay: L.METAL, tint: BURNT, uv: 0.5, hp: 1e9, cover: false };
+    for (let k = 0; k < 6; k++) { const w = 4.6 - k * 0.45, y = k * 3 + 1.5; for (const [i, j] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) if (k < 5 || i < 0) b.add(BOX, i * w, y, j * w, 0.38, 3.05, 0.38, leg); if (k) for (const [px, pz, a] of [[0, -w, 0], [0, w, 0], [-w, 0, PI2], [w, 0, PI2]]) b.add(BOX, px, k * 3, pz, w * 2, 0.16, 0.16, { ...leg, yaw: a, col: false }); }
+    // The fallen section, lying east of the pad: cover on the way in.
+    for (const s of [-1.2, 1.2]) b.add(BOX, 16, 0.55 + (s > 0 ? 0.1 : 0), 8 + s, 13, 0.34, 0.34, { yaw: 0.35, lay: L.METAL, tint: BURNT, hp: 1e9 }); for (let i = -3; i <= 3; i++) b.add(BOX, 16 + i * 1.85, 0.6, 8 - i * 0.67, 0.18, 0.7, 2.5, { yaw: 0.35, lay: L.METAL, tint: BURNT, hp: 1e9, cover: false });
+    pumpjack(b, -22, -14, 0.4); pumpjack(b, 24, -18, -0.7); pumpjack(b, -20, 20, 2.6);
+    hall(b, 22, 24, PI2 * 2, 12, 9, 4.2, { tint: [0.7, 0.52, 0.4] }); b.loot(22, 0, 23, 2);
+    pipe(b, -34, 4, -12, 4, 0.7, 0.6, RUST, 4); pipe(b, 10, -8, 34, -8, 0.7, 0.6, RUST, 4); for (let i = 0; i < 4; i++) b.add(CYL, -9, 0.2 + i * 0.22, 14 + i * 0.1, 0.24, 7, 0.24, { rz: PI2, lie: true, lay: L.METAL, tint: DARK, uv: 0.5, hp: 1e9, cover: false });
+    crater(b, -8, -18, 2.6); crater(b, 12, 17, 2); b.truck(-30, -4, 0.2, undefined, true); b.truck(6, -26, 1.3, undefined, true); b.bags(-9, 8, 0.8, 5); b.bags(9, -10, 0.8, 5); b.bags(-14, -5, PI2, 4); b.bags(14, 2, PI2, 4);
+    kit(b, [[-5, 5, 1], [-4, 5.6, 0.8], [5, -5, 1.1], [28, 16, 1]], [[7, 7, 1], [7.8, 6.4, 1], [-7, -7], [-27, 14, 1], [30, -2]]);
+    b.loot(0, 0.2, 0, 3); b.loot(-28, 0, 12, 1); b.loot(28, 0, -14, 1); b.loot(16, 0, 11, 2); b.loot(-8, 0, -24, 2);
+  },
+  oiltanks(b) {
+    silo(b, -14, -8, 8, 6, RUST); silo(b, 14, -8, 8, 6, SCORCH); silo(b, 0, -16, 6, 4.5, PALE);
+    b.add(CYL, -3, 1.3, 9, 2.6, 8, 2.6, { rz: PI2, lie: true, lay: L.METAL, tint: BURNT, uv: 0.4, hp: 1e9, cover: false });
+    pipe(b, -14, -2, 14, -2, 1.1, 0.45, RUST, 4); b.hesco(-17, 9, 0.4, 3); b.hesco(17, 9, -0.4, 3); b.bags(0, 17, 0, 5); b.bags(-8, -1, 0.2, 4); b.bags(9, 1, -0.2, 4); heap(b, 9, 13, 1.6, BURNT, L.METAL); crater(b, 6, -7, 1.8);
+    kit(b, [[-9, 14, 1], [12, 3, 0.9]], [[-20, -2, 1], [20, -1, 1], [3, 3, 1], [3.8, 2.6]]); b.loot(0, 0, -8, 2); b.loot(-19, 0, 2, 1); b.loot(19, 0, 2, 1); b.loot(0, 0, 13, 2);
+  },
+  oilcamp(b) {
+    const T = { lay: L.CORRUGATED, uv: 0.35, roof: 'flat', tint: [0.9, 0.78, 0.62] };
+    let H = b.house(-14, 4, 0.08, 9, 7.5, T); b.loot(-14, 0.2, 4, 2); H = b.house(13, 6, -0.1, 10.5, 6.6, { ...T, tint: [0.7, 0.8, 0.78] }); b.furnish(H, 10.5, 6.6, 3); b.loot(13, 0.2, 6, 2);
+    ruin(b, 1, 17, 0, 9, 6, 3, { lay: L.CORRUGATED, tint: BURNT }); b.container(-9, -12, 0.15, BURNT); b.container(10, -13, -0.2, [0.9, 0.7, 0.4]);
+    b.tent(-22, -8, 0.6); b.car(1, -3, 0.9, SOOT); b.bags(-3, 8, 0.2, 5); b.bags(20, -5, 1.3, 4); b.bags(0, -20, 0, 5);
+    kit(b, [[-4, -10, 1], [5, 1, 0.9], [6, 2, 0.8]], [[-19, 12, 1], [21, 12], [3, -12, 1]]); b.loot(1, 0.1, 17, 1); b.loot(0, 0, -12, 1);
+  },
+  shellsquare(b) {
+    // Broken fountain in the middle of the cobbles.
+    b.add(CYL, 0, 0.45, 0, 6, 0.9, 6, { lay: L.ROCK, uv: 0.5, hp: 1e9 }); b.add(BOX, 0.3, 1.5, 0, 0.9, 1.3, 0.9, { lay: L.ROCK, uv: 0.5, hp: 900 }); b.add(BOX, 4.6, 0.3, 1.8, 2.8, 0.6, 0.8, { yaw: 0.5, lay: L.ROCK, uv: 0.5, hp: 1e9 });
+    let H = b.house(-25, -27, 0, 10.5, 9, { lay: L.BRICK, uv: 0.45, st: 2 }); b.furnish(H, 10.5, 9, 4); b.loot(-25, 0.2, -27, 2); b.loot(-26, 3.4, -28, 3);
+    H = b.house(25, 27, Math.PI, 10.5, 9, { lay: L.PLASTER, st: 2, tint: [1.05, 0.95, 0.8] }); b.furnish(H, 10.5, 9, 4); b.loot(25, 0.2, 27, 2); b.loot(26, 3.4, 28, 3);
+    ruin(b, 25, -27, 0, 12, 9, 5); ruin(b, -25, 27, Math.PI, 12, 9, 5, { lay: L.PLASTER, tint: [1, 0.9, 0.75] }); ruin(b, -2, -32, 0.05, 9, 7.5, 4); ruin(b, 2, 32, 3.1, 9, 7.5, 4);
+    ruin(b, -36, -10, PI2, 9, 7.5, 3.8); ruin(b, 36, 10, -PI2, 9, 7.5, 3.8);
+    crater(b, 10, -10, 3); crater(b, -13, 9, 2.6); crater(b, 17, 8, 1.8); heap(b, -11, -13, 2); heap(b, 14, 15, 1.8); heap(b, 33, -10, 2.2); heap(b, -33, 12, 2.2);
+    b.truck(-9, 17, 0.5, undefined, true); b.car(15, -3, 1.9, SOOT); b.car(-17, -3, 0.3, BURNT);
+    b.jersey(-7, -6, 0.9, 2); b.jersey(8, 7, 0.9, 2); b.bags(-20, 2, PI2, 5); b.bags(20, -2, PI2, 5); b.bags(3, -18, 0, 4); b.bags(-3, 18, 0, 4);
+    for (const [x, z, y] of [[-12, -22, 0], [13, 23, 3.14]]) stall(b, x, z, y, [0.9, 0.5, 0.35]);
+    kit(b, [[6, -23, 1], [-6, 23, 1], [18, -16, 0.9]], [[30, 1, 1], [-30, -1, 1]]); b.loot(2.5, 0, -5, 3); b.loot(25, 0.1, -27, 2); b.loot(-25, 0.1, 27, 2); b.loot(-36, 0.1, -10, 1); b.loot(36, 0.1, 10, 1);
+  },
+  shellchurch(b) {
+    ruin(b, 0, -4, 0, 12, 19.5, 7, { lay: L.ROCK, tint: [1.05, 1, 0.92] });
+    // The tower still stands to half its height.
+    b.add(BOX, -10, 4, -13, 4.4, 8, 4.4, { lay: L.ROCK, uv: 0.35, tint: [1.05, 1, 0.92], hp: 4200 }); for (const [x, z, s] of [[-11.4, -14.4, 2.6], [-8.6, -14.2, 1.4], [-11.6, -11.8, 0.9]]) b.add(BOX, x, 8 + s / 2, z, 1.2, s, 1.2, { lay: L.ROCK, uv: 0.5, tint: SCORCH, hp: 600, cover: false });
+    for (let i = -1; i <= 1; i++) for (const s of [-1, 1]) b.add(BOX, s * 2.6, 0.45, -5 + i * 3, 2.4, 0.8, 0.45, { yaw: i * s * 0.2, lay: L.PLANKS, hp: 80 });
+    let H = b.house(19, 6, -0.15, 9, 7.5, { lay: L.BRICK, uv: 0.45 }); b.furnish(H, 9, 7.5, 3); b.loot(19, 0.2, 6, 2); ruin(b, -20, 8, 0.2, 9, 7.5, 3.6);
+    heap(b, -8, -7, 2.4, SCORCH, L.ROCK); heap(b, 9, 9, 1.8); crater(b, 11, -12, 2.6); b.bags(0, 14, 0, 5); b.bags(-12, 1, 1.3, 4); b.bags(12, 0, -1.3, 4);
+    kit(b, [[4, -10, 1], [-18, -4, 1]], [[15, -4, 1], [-15, 16]]); b.loot(0, 0.1, -11, 3); b.loot(-20, 0.1, 8, 1); b.loot(0, 0.1, 3, 1); b.loot(14, 0, -18, 2);
+  },
+  shellrow(b) {
+    const T = { lay: L.PLASTER };
+    let H = b.house(-17, 8, Math.PI, 10.5, 7.5, { ...T, tint: [0.75, 0.86, 0.95] }); b.furnish(H, 10.5, 7.5, 3); b.loot(-17, 0.2, 8, 2);
+    H = b.house(16, 9, Math.PI, 9, 7.5, { lay: L.BRICK, uv: 0.45, st: 2 }); b.loot(16, 0.2, 9, 1); b.loot(15, 3.4, 8, 2);
+    ruin(b, -1, 12, 0, 9, 7.5, 4.2); ruin(b, -20, -11, 0.1, 9, 6, 3.4); ruin(b, 21, -10, -0.1, 9, 6, 3.4, { lay: L.PLASTER, tint: [1.05, 0.9, 0.7] });
+    stall(b, -7, -4, 0.1, [1.2, 0.55, 0.4]); stall(b, 1, -5, -0.05, [0.6, 0.8, 1]); stall(b, 9, -3, 0.2, [1.15, 0.95, 0.5]); crater(b, -10, 1, 2); heap(b, 8, 2, 1.5); b.car(-2, 2, 0.4, SOOT);
+    b.bags(0, -16, 0, 5); b.bags(-12, -3, 1.4, 4); b.jersey(14, -1, 1.4, 2); kit(b, [[4, -10, 1], [-8, -12, 0.9]], [[12, -14, 1], [-24, 1]]); b.loot(1, 0, -9, 1); b.loot(-20, 0.1, -11, 1); b.loot(21, 0.1, -10, 1);
+  },
+  blownhall(b) {
+    // What is left of the warehouse: bent columns, torn wall sheets, the roof on the floor.
+    b.add(BOX, 0, 0.04, 0, 39, 0.1, 27, { lay: L.CONCRETE, uv: 0.15, tint: SCORCH, hp: 1e9, cover: false });
+    for (let i = -3; i <= 3; i++) for (const s of [-1, 1]) { const q = Math.abs(Math.sin(i * 5.3 + s)), h = 2 + q * 4.5; b.add(BOX, i * 6, h / 2, s * 13.5, 0.4, h, 0.4, { lay: L.METAL, tint: SOOT, hp: 1200, cover: false }); }
+    for (let i = -3; i < 3; i++) for (const s of [-1, 1]) { if ((i + (s > 0 ? 1 : 0)) % 3 === 0) continue; const h = 1.3 + Math.abs(Math.sin(i * 3.1 + s)) * 2.4; b.add(BOX, i * 6 + 3, h / 2, s * 13.5, 5.6, h, 0.14, { lay: L.CORRUGATED, uv: 0.35, tint: BURNT, hp: 300, cover: h < 1.9 }); }
+    for (const [x, z, a, r] of [[-12, -6, 0.3, 0.22], [11, 7, -0.5, -0.18], [-6, 9, 1.2, 0.3], [15, -7, 2, -0.25]]) b.add(BOX, x, 0.8, z, 6, 0.12, 4, { yaw: a, rz: r, lay: L.CORRUGATED, uv: 0.35, tint: SOOT, col: false });
+    crater(b, 0, 0, 6); heap(b, -7, -4, 2.2, SOOT, L.CONCRETE); heap(b, 8, 4, 2, BURNT, L.METAL); heap(b, -3, 8, 1.4, SOOT, L.CONCRETE);
+    b.container(-17, 3, 1.5, BURNT); b.container(17, -2, 1.65, SOOT); b.container(4, -9, 0.1, [1.1, 0.6, 0.4]); b.container(-5, -10.5, -0.3, SOOT);
+    b.truck(-27, -15, 0.7, undefined, true); b.truck(27, 16, -2.3, undefined, true); b.jersey(-24, 6, PI2, 2); b.jersey(24, -6, PI2, 2); b.bags(-11, 4, 1.2, 5); b.bags(12, -3, 1.2, 5);
+    ruin(b, -27, 24, 0.2, 9, 7.5, 3.4, { lay: L.CONCRETE, tint: SCORCH }); ruin(b, 27, -24, 3.3, 9, 7.5, 3.4, { lay: L.CONCRETE, tint: SCORCH });
+    kit(b, [[-14, -10, 1.1], [-13, -9, 0.8], [13, 10, 1], [7, 11, 0.9]], [[20, 8, 1], [-20, -8, 1], [2, 12]]);
+    b.loot(0, 0.1, 0, 3); b.loot(-13, 0.1, 10, 2); b.loot(13, 0.1, -10, 2); b.loot(-27, 0.1, 24, 1); b.loot(27, 0.1, -24, 1); b.loot(21, 0.1, 3, 2);
+  },
+  blownfuel(b) {
+    silo(b, -13, -10, 7, 5, SOOT); b.add(CYL, 11, 1.1, -10, 7, 2.2, 7, { lay: L.METAL, tint: BURNT, uv: 0.3, hp: 1e9 }); b.add(CYL, 2, 1.6, 8, 3.2, 8, 3.2, { rz: PI2, lie: true, lay: L.METAL, tint: SOOT, uv: 0.4, hp: 1e9, cover: false });
+    pipe(b, -13, -4, 6, -4, 0.9, 0.45, BURNT, 3); crater(b, 12, 2, 3.4); heap(b, 14, -5, 1.6, BURNT, L.METAL); b.truck(-15, 7, 1.9, undefined, true); b.hesco(-6, 17, 0, 3); b.hesco(12, 15, -0.2, 3); b.bags(-4, -13, 0, 4); b.bags(18, -12, 1.5, 4);
+    kit(b, [[-3, 1, 1], [19, 8, 0.9]], [[-19, -3, 1], [-18.2, -3.4, 1], [6, 2], [7, 1.6]]); b.loot(0, 0, -10, 2); b.loot(-20, 0, 12, 1); b.loot(18, 0, -2, 2);
+  },
+  blownyard(b) {
+    b.add(BOX, 0, 0.3, 12, 27, 0.6, 7.5, { lay: L.CONCRETE, uv: 0.3, tint: SCORCH, hp: 1e9, cover: false }); b.add(BOX, -5, 0.15, 7.7, 3, 0.3, 1, { lay: L.CONCRETE, tint: SCORCH, hp: 1e9, cover: false });
+    b.container(-9, 13, 0, [0.5, 0.65, 0.5], 0.6); b.container(9, 13, 0.05, BURNT, 0.6); b.container(-17, -8, 0.5, SOOT); b.container(15, -10, -0.4, [0.5, 0.6, 0.8]);
+    const H = b.house(21, 8, -PI2, 9, 7.5, { lay: L.CONCRETE, roof: 'flat', uv: 0.4, tint: [0.9, 0.9, 0.9] }); b.furnish(H, 9, 7.5, 3); b.loot(21, 0.2, 8, 2); ruin(b, -22, 7, PI2, 9, 7.5, 3.6, { lay: L.CONCRETE, tint: SCORCH });
+    b.truck(-3, -3, 0.2); b.truck(8, -2, 2.9, undefined, true); crater(b, 1, -13, 2.4); b.bags(-10, -16, 0, 5); b.bags(11, 2, 1.4, 4); b.jersey(-12, 1, 0.2, 2);
+    kit(b, [[-2, 12, 1.2, 0.6], [0, 12.6, 0.9, 0.6], [3, 4, 1], [-14, 16, 1]], [[13, 5, 1], [-6, -9]]); b.loot(2, 0.7, 11, 2); b.loot(-22, 0.1, 7, 1); b.loot(0, 0, -18, 1); b.loot(-12, 0, -11, 2);
+  },
+});

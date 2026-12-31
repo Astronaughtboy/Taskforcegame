@@ -53,7 +53,7 @@ export class Fleet {
   }
   /** Park everything where this zone keeps it. */
   reset() {
-    const W = this.g.world; W.fleet = this; this.list.length = 0; let id = 0; const add = (kind, team, x, z, yaw) => { const v = new Vehicle(id++, kind, team, x, z, yaw); this.list.push(v); this.settle(v); }; for (let t = 0; t < 2; t++) { const b = BASES[t], l = Math.hypot(b.x, b.z), dx = -b.x / l, dz = -b.z / l; for (const [k, f, s] of PARK) { const p = this.clearSpot(b.x + dx * f - dz * s, b.z + dz * f + dx * s, KINDS[k].air ? 5.6 : KINDS[k].hl + 0.5); add(k, t, p[0], p[1], Math.atan2(-dx, -dz)); } }
+    const W = this.g.world; W.fleet = this; this.list.length = 0; let id = 0; const add = (kind, team, x, z, yaw) => { const v = new Vehicle(id++, kind, team, x, z, yaw); this.list.push(v); this.settle(v); }; for (let t = 0; t < 2; t++) { const b = BASES[t], l = Math.hypot(b.x, b.z), dx = -b.x / l, dz = -b.z / l; for (const [k, f, s] of (MAP.cur.foot ? [] : PARK)) { const p = this.clearSpot(b.x + dx * f - dz * s, b.z + dz * f + dx * s, KINDS[k].air ? 5.6 : KINDS[k].hl + 0.5); add(k, t, p[0], p[1], Math.atan2(-dx, -dz)); } }
     for (const [s, dx, dz] of MAP.cur.cars) { const q = SITES.find((k) => k.id === s); if (!q) continue; const p = this.clearSpot(q.x + dx, q.z + dz, 2.9); add('car', 2, p[0], p[1], ((id * 1.7) % 6.28) - 3.14); } this.nav = null; this.third = this.cockpit = false; this.sight = 0; this.hot = false;
   }
   /** Nearest open, level ground. */
@@ -93,7 +93,7 @@ export class Fleet {
     if (!v) { a.veh = -1; a.seatK = 0; a.vm = null; a.grounded = false; if (p) { a.x = a.rx = p[0]; a.y = a.ry = p[1]; a.z = a.rz = p[2]; } a.fallFrom = a.y; a.vy = 0; if (old) { a.vx = old.vx * 0.5; a.vz = old.vz * 0.5; if (old.seats.every((q) => q < 0)) old.idle = 0; } a.chute = a.y - g.world.ground(a.x, a.z, 0.3, a.y, 0.1) > 7; if (a.net) a.net.n = 0; if (a.brain) { a.brain.path = null; a.brain.goal = null; a.brain.hold = 0; a.brain.mount = null; a.brain.vGoal = null; }
       if (a.local) { const P = g.player; P.eyeY = a.y + 1.64; P.raise = 0; P.lkY = P.lkP = 0; this.third = this.cockpit = false; this.sight = 0; if (a.alive) P.wield(); if (a.chute) g.ui.toast('Canopy open. Steer with the movement keys.'); } return; }
     const S = v.K.seats[s]; if (!S) return; if (v.seats[s] >= 0 && v.seats[s] !== a.id) { const o = g.actors[v.seats[s]]; if (o) { o.veh = -1; o.seatK = 0; o.vm = null; } } v.seats[s] = a.id; v.idle = 0; v.wake = 1; a.veh = v.id; a.vs = s; a.seatK = S.k; a.stance = 0; a.sprint = false; a.reloading = 0; a.chute = false; a.grounded = true; if (a.brain) { a.brain.mount = null; a.brain.path = null; a.brain.vGoal = null; a.brain.goal = null; a.brain.rideT = g.time; a.brain.vb = null; if (a.brain.cover) { a.brain.cover.by = -1; a.brain.cover = null; } }
-    if (a.local) { const P = g.player; P.cancel(); P.ads = 0; P.lkY = P.lkP = 0; P.setHeld = false; this.sight = 0; this.camY = v.y; if (S.t === 'drive') { a.yaw = v.yaw; a.pitch = v.K.air ? -0.08 : -0.12; } g.audio.ui2('swap', 0.6); g.ui.onSeat(v, s); }
+    if (a.local) { const P = g.player; P.cancel(); P.ads = 0; P.unready(); P.lkY = P.lkP = 0; P.setHeld = false; this.sight = 0; this.camY = v.y; if (S.t === 'drive') { a.yaw = v.yaw; a.pitch = v.K.air ? -0.08 : -0.12; } g.audio.ui2('swap', 0.6); g.ui.onSeat(v, s); }
     this.seat(a);
   }
   /** Somebody changes seats, gets in or gets out: remember where they were drawn, and for the player what they saw, in the hull's own space. */
@@ -151,8 +151,10 @@ export class Fleet {
   }
 
   // ------------------------------------------------------------- motion
+  /** The road map bots drive by. Built when this machine runs the match, before its first bot thinks. */
+  route() { const g = this.g; this.nav = new WideNav(g.world, g.nav); this.nav.build(); }
   update(dt) {
-    const g = this.g, N = g.net, now = performance.now() * 0.001; this.t += dt; if (g.auth && !this.nav) { this.nav = new WideNav(g.world, g.nav); this.nav.build(); } if (g.auth) this.nav.update(900);
+    const g = this.g, N = g.net, now = performance.now() * 0.001; this.t += dt; if (g.auth && !this.nav) this.route(); if (g.auth) this.nav.update(900);
     for (const v of this.list) {
       const yw = v.yaw; if (v.dead) { v.wt -= dt; if (v.K.air && !v.on) this.fly(v, dt); if (g.auth && v.wt <= 0) this.renew(v); } else if (this.mine(v)) { v.net = null; const crew = v.seats[0] >= 0; if (!crew) { v.in.thr = v.in.steer = v.in.up = 0; v.in.brake = true; } if (crew || v.speed > 0.05 || !v.on || v.wake > 0 || v.eng > 0.01) { v.wake -= dt; if (v.K.air) this.fly(v, dt); else this.drive(v, dt); } } else this.place(v, now, dt);
       v.dyaw = wrapPi(v.yaw - yw); if (v.K.wb && !v.dead && !this.mine(v)) { const f = -Math.sin(v.yaw) * v.vx - Math.cos(v.yaw) * v.vz; v.st = damp(v.st, Math.abs(f) > 0.8 && dt > 0 ? clamp(Math.atan(-v.dyaw / dt * v.K.wb / f) * (1 + Math.abs(f) * 0.062) / v.K.steer, -1, 1) : 0, 6, dt); } v.lean = damp(v.lean, 0, 5, dt); v.pose(); for (let i = 0; i < v.guns.length; i++) { const G = v.guns[i], w = wpn(v.K.guns[i].w); G.cd -= dt; G.kick = damp(G.kick, 0, w.proj === 'shell' ? 5 : 22, dt); if (!w.mag) { if (G.cd < -0.18 || G.lock) G.heat = Math.max(0, G.heat - dt * (G.lock ? 0.42 : 0.3)); if (G.lock && G.heat < 0.25) G.lock = false; } else if (w.regen && G.ammo < w.mag && (G.rearm -= dt) <= 0) { G.ammo++; G.rearm = w.regen; } const s = v.seats[v.K.guns[i].seat], o = s >= 0 ? g.actors[s] : null; if (o && !o.local && (o.human || !g.auth)) { const c = Math.cos(o.pitch); this.pin(v, i, _w); _w.x -= Math.sin(o.yaw) * c * 200; _w.y += Math.sin(o.pitch) * 200; _w.z -= Math.cos(o.yaw) * c * 200; Pp.x = _w.x; Pp.y = _w.y; Pp.z = _w.z; this.aim(v, i, Pp, dt); } }

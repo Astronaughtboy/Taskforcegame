@@ -31,7 +31,8 @@ export class Terrain {
     const at = (a, x, z) => a[clamp(Math.round((z + HALF) / CELL), 0, N - 1) * N + clamp(Math.round((x + HALF) / CELL), 0, N - 1)];
     const road = new Float32Array(N * N).fill(99), byId = Object.fromEntries(SITES.map((s) => [s.id, s]));
     for (const [a, b] of ROADS) {
-      const A = byId[a], B = byId[b], len = Math.hypot(B.x - A.x, B.z - A.z), n = Math.ceil(len / 2), nx = -(B.z - A.z) / len, nz = (B.x - A.x) / len, line = [];
+      const A = byId[a], B = byId[b]; if (!A || !B) continue;
+      const len = Math.hypot(B.x - A.x, B.z - A.z) || 1, n = Math.ceil(len / 2), nx = -(B.z - A.z) / len, nz = (B.x - A.x) / len, line = [];
       for (let i = 0; i <= n; i++) {
         const t = i / n, w = Math.sin(t * Math.PI) * noise2(t * len * 0.013 + A.x, A.z * 0.1) * 42;
         const x = lerp(A.x, B.x, t) + nx * w, z = lerp(A.z, B.z, t) + nz * w; if (i % 6 === 0 || i === n) line.push([x, z]);

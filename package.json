@@ -6,7 +6,8 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "relay": "wrangler dev --config server/wrangler.jsonc --port 8787"
+    "host": "vite build && node server/host.mjs",
+    "share": "vite build && node server/host.mjs --share"
   },
   "dependencies": {
     "@opengamehq/sdk": "^0.7.0",

@@ -1,6 +1,6 @@
 // Pooled effects: one draw for particles, one for tracers, one for decals. Nothing is allocated in play.
 import * as THREE from 'three';
-import { U, particleMat, tracerMat, decalMat, fallMat } from './shaders.js';
+import { U, particleMat, tracerMat, decalMat, fallMat, gearMat } from './shaders.js';
 import { SURF, L, clamp } from './core.js';
 import { buildParticleAtlas } from './textures.js';
 
@@ -28,11 +28,18 @@ export class Fx {
     { const N = this.dropN = 5000, g = new THREE.InstancedBufferGeometry(), ip = new Float32Array(N * 4); for (let i = 0; i < ip.length; i++) ip[i] = R(); g.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 3)); g.setIndex([0, 1, 2, 0, 2, 3]); g.setAttribute('iP', new THREE.InstancedBufferAttribute(ip, 4)); this.fg = g; this.falling = 0; this.fall = new THREE.Mesh(g, fallMat()); this.fall.frustumCulled = false; this.fall.renderOrder = 7; this.fall.visible = false; scene.add(this.fall); }
     // Spent brass casings use a small instanced cylinder mesh and remain where they land.
     this.casingN = 256; this.casings = Array.from({ length: this.casingN }, () => ({ active: false, settled: false, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, rx: 0, ry: 0, rz: 0, life: 0 }));
-    this.casingMesh = new THREE.InstancedMesh(
-      new THREE.CylinderGeometry(0.008, 0.008, 0.042, 12, 1, false),
-      new THREE.MeshStandardMaterial({ color: 0xb58a42, metalness: 0.78, roughness: 0.28 }),
-      this.casingN
-    );
+    const casingGeo = new THREE.CylinderGeometry(0.008, 0.008, 0.042, 12, 1, false);
+    const casingColour = new Float32Array(casingGeo.attributes.position.count * 3);
+    const casingType = new Float32Array(casingGeo.attributes.position.count);
+    for (let i = 0; i < casingGeo.attributes.position.count; i++) {
+      casingColour[i * 3] = 0.72; casingColour[i * 3 + 1] = 0.43; casingColour[i * 3 + 2] = 0.12;
+      casingType[i] = 0;
+    }
+    casingGeo.setAttribute('color', new THREE.BufferAttribute(casingColour, 3));
+    casingGeo.setAttribute('aMat', new THREE.BufferAttribute(casingType, 1));
+    // Use the game's gear material: the custom WebGPU renderer collects and draws
+    // meshes with color/aMat attributes and the uTA/uTB uniforms.
+    this.casingMesh = new THREE.InstancedMesh(casingGeo, gearMat(), this.casingN);
     this.casingMesh.count = 0; this.casingMesh.frustumCulled = false; this.casingMesh.renderOrder = 4; scene.add(this.casingMesh);
     this.casingHead = 0;
     this.lights = [0, 0, 0].map(() => ({ t: 0, d: 1, k: 0 })); this.smokes = [];

@@ -346,16 +346,25 @@ export class Player {
     if (b.kind === 'build') { const hits = b.what === 'wall' ? [0.58, 0.7, 0.82] : [0.56, 0.68, 0.8]; if ((b.hit || 0) < hits.length && k > hits[b.hit || 0]) { b.hit = (b.hit || 0) + 1; g.audio.ui2(b.what === 'wall' ? 'i_metal' : 'i_wood', 0.75); this.shake = Math.min(this.shake + 0.008, 0.02); } }
     if (b.kind === 'care') { const C = MEDS[b.what].cues; if (b.cues < C.length && k > C[b.cues][0]) { const [, s, v] = C[b.cues++]; g.audio.ui2(s, v); if (s === 'dry' && MEDS[b.what].act === 'jab') this.shake = Math.min(this.shake + 0.004, 0.02); } }
     if (k < 1) return;
-    // Revolver reload: a brief, stylized cluster of spent cases appears as the reload completes.
-    // This is a presentation effect, not a simulation of the firearm's internal mechanism.
+    // Revolver reload: spent cases emerge from the cylinder position on the view weapon.
+    // Use camera-local coordinates so the effect follows the gun as the player turns.
     if (b.kind === 'reload' && w.wheel && g.fx && this.cam) {
       const c = this.cam, q = c.quaternion;
-      const rx = 1 - 2 * (q.y * q.y + q.z * q.z);
-      const ry = 2 * (q.x * q.y + q.z * q.w);
-      const rz = 2 * (q.x * q.z - q.y * q.w);
+      const right = new THREE.Vector3(1, 0, 0).applyQuaternion(q);
+      const up = new THREE.Vector3(0, 1, 0).applyQuaternion(q);
+      const forward = new THREE.Vector3(0, 0, -1).applyQuaternion(q);
+      const cylinder = new THREE.Vector3(0.105, -0.135, -0.485);
       for (let i = 0; i < 6; i++) {
         const a = i * (Math.PI * 2 / 6);
-        g.fx.casing(c.position.x + 0.16 + Math.cos(a) * 0.06, c.position.y - 0.34, c.position.z - 0.42 + Math.sin(a) * 0.06, rx, ry, rz, w);
+        const local = cylinder.clone()
+          .addScaledVector(right, Math.cos(a) * 0.018)
+          .addScaledVector(up, Math.sin(a) * 0.018);
+        const world = c.localToWorld(local);
+        // A small outward/downward scatter begins at the cylinder, not beside the camera.
+        const eject = right.clone().multiplyScalar(0.72 + Math.cos(a) * 0.28)
+          .addScaledVector(up, -0.22 + Math.sin(a) * 0.18)
+          .addScaledVector(forward, 0.12).normalize();
+        g.fx.casing(world.x, world.y, world.z, eject.x, eject.y, eject.z, w);
       }
     }
     this.busy = null; this.a.reloading = 0; if (b.kind === 'reload' && b.sw && !b.out) this.turn(); if (b.kind === 'reload' && !w.tube) { const cap = w.mag + (b.empty || w.rocket || w.wheel || w.cls === 'lmg' ? 0 : 1), n = Math.min(cap - s.mag, s.res); s.mag += n; s.res -= n; } if (b.kind === 'reload' && w.tube) g.audio.ui2('bolt', 0.6); if (b.kind === 'heal') { inv.med--; g.heal(this.a); } if (b.kind === 'eat') { inv.food--; this.needs.eat(); } if (b.kind === 'care') { inv[b.what]--; g.care(this.a, b.what); if (b.floored && this.a.stance === 2) this.setStance(1); } if (b.kind === 'aid' && b.who.alive) { if (!isMed(b.what)) { inv.med--; g.aid(this.a, b.who); } else if (g.aid(this.a, b.who, b.what)) inv[b.what]--; } if (b.kind === 'build') { if (g.build(this.a, b.what, b.x, b.z, b.yaw)) inv[b.what]--; else g.ui.toast('Something got in the way'); } if (b.kind === 'plate') { inv.plate--; g.plate(this.a); }

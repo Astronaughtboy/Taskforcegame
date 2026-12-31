@@ -6,6 +6,8 @@ import { Game } from './game.js';
 import { createGfx } from './engine/index.js';
 import { Audio } from './audio.js';
 import { UI } from './ui.js';
+import { initWatch } from './watch.js';
+import { initTablet } from './tabletlink.js';
 import { Input, KEYS } from './player.js';
 import { validCode } from './protocol.js';
 import { PRIMARIES, SIDEARMS, MELEE, KNIFE, W_IDX, forge } from './weapons.js';
@@ -19,7 +21,7 @@ let S = { ...def }; try { const o = JSON.parse(localStorage.getItem(KEY) || '{}'
 const defKeys = { ...KEYS }; for (const k in S.keys) if (k in KEYS && typeof S.keys[k] === 'string') KEYS[k] = S.keys[k];
 if (!('kit' in S.keys) && Object.keys(KEYS).some((k) => k !== 'kit' && KEYS[k] === KEYS.kit)) KEYS.kit = ['Digit7', 'Digit8', 'Digit9', 'Digit0'].find((c) => !Object.values(KEYS).includes(c)) || KEYS.kit;
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch { /* private mode */ } };
-if (!['auto', 'low', 'medium', 'high'].includes(S.tier)) S.tier = 'auto'; if (!PRIMARIES.includes(S.primary)) S.primary = PRIMARIES[0]; if (!SIDEARMS.includes(S.side)) S.side = SIDEARMS[0]; if (!MELEE.includes(S.melee)) S.melee = KNIFE; S.look = fixLook(S.look); S.att = { ...S.att }; if (S.attV < 5) { for (const k in S.att) S.att[k] = S.attV === 4 ? oldAtt4(W_IDX[k], S.att[k]) : S.attV === 3 ? oldAtt3(W_IDX[k], S.att[k]) : oldAtt2(W_IDX[k], S.attV === 2 ? S.att[k] : oldAtt(S.att[k])); S.attV = 5; save(); } if (!['ready', 'hold', 'toggle'].includes(S.aimStyle)) S.aimStyle = 'ready'; if (!['on', 'off'].includes(S.ff)) S.ff = 'on'; if (!SKIES.some((k) => k[0] === S.sky)) S.sky = 'dynamic'; if (!MAP_IDS.includes(S.map)) S.map = 'kolvik'; if (!['short', 'normal', 'long', 'tdm', 'hp', 'ffa', 'ctf', 'dom', 'snd'].includes(S.mode)) S.mode = 'short'; if (!['recruit', 'regular', 'veteran'].includes(S.diff)) S.diff = 'regular'; if (!['split', 'coop'].includes(S.team)) S.team = 'split';
+if (!['auto', 'low', 'medium', 'high'].includes(S.tier)) S.tier = 'auto'; if (!PRIMARIES.includes(S.primary)) S.primary = PRIMARIES[0]; if (!SIDEARMS.includes(S.side)) S.side = SIDEARMS[0]; if (!MELEE.includes(S.melee)) S.melee = KNIFE; S.look = fixLook(S.look); S.att = { ...S.att }; if (S.attV < 5) { for (const k in S.att) S.att[k] = S.attV === 4 ? oldAtt4(W_IDX[k], S.att[k]) : S.attV === 3 ? oldAtt3(W_IDX[k], S.att[k]) : oldAtt2(W_IDX[k], S.attV === 2 ? S.att[k] : oldAtt(S.att[k])); S.attV = 5; save(); } if (!['ready', 'hold', 'toggle'].includes(S.aimStyle)) S.aimStyle = 'ready'; if (!['on', 'off'].includes(S.ff)) S.ff = 'on'; if (!SKIES.some((k) => k[0] === S.sky)) S.sky = 'dynamic'; if (!MAP_IDS.includes(S.map)) S.map = 'kolvik'; if (!['short', 'normal', 'long', 'tdm', 'hp', 'ffa', 'ctf', 'dom', 'snd'].includes(S.mode)) S.mode = 'short'; if (!['recruit', 'regular', 'veteran'].includes(S.diff)) S.diff = 'regular';
 
 const start = og.init({ manifest }).catch(() => null); // never blocks loading
 let lost = false, far = 0; const progress = (k, t) => { if (lost) return new Promise((r) => setTimeout(r, 0)); k = far = Math.max(far, k); $('#bar i').style.width = Math.round(k * 100) + '%'; $('#bootT').textContent = `${t}, ${Math.round(k * 100)}%`; return new Promise((r) => setTimeout(r, 0)); };
@@ -28,12 +30,8 @@ async function boot() {
   const ui = new UI(S, save); ui.defKeys = defKeys; const tag = $('meta[name="tf-relay"]'), own = !!tag; ui.relay = own ? location.origin.replace(/^http/, 'ws') : (import.meta.env.VITE_RELAY || '').replace(/\/$/, ''); // own: this page came from server/host.mjs
   if (matchMedia('(pointer:coarse)').matches && !matchMedia('(any-pointer:fine)').matches) { const d = document.createElement('div'); d.id = 'touch'; d.innerHTML = '<p>TASKFORCE needs a mouse and keyboard.<br>Open it on a laptop or desktop to play.</p>'; document.body.append(d); }
   for (const w of [S.primary, S.side, S.melee]) if (isReal(w)) fetchGun(w); fetchLight(); fetchHands(); await progress(0.02, 'Starting up'); const audio = new Audio(S), canvas = $('#c'), input = new Input(canvas), card = createGfx(canvas, S); card.catch(() => {}); await forge([S.primary, S.side, S.melee].filter((w) => !isReal(w)), (k) => progress(0.02 + k * 0.1, 'Unpacking the armoury')); let game; try { game = new Game(canvas, S, input, audio, ui, await card); } catch (e) { console.error(e); throw new Error('This browser could not start 3D graphics. Turn on hardware acceleration, or try Chrome, Edge or Firefox.'); }
-  ui.g = game; game.onLost = game.gfx.onLost = (m, say) => { if (lost) return; console.warn('[taskforce] graphics lost:', m); lost = game.lost = true; $('#bootT').textContent = say || 'The graphics driver restarted. Your settings are saved.'; $('#boot').hidden = false; $('#boot').classList.remove('gone'); input.on = false; input.unlock(); audio.paused = true; audio.apply(); for (const e of document.body.children) if (e.id !== 'boot') e.inert = true; const b = document.createElement('button'); b.id = 'again'; b.textContent = 'Reload the game'; b.onclick = () => location.reload(); $('#boot .ld').append(b); b.focus(); }; await game.load(progress); ui.attach(game);
-  input.onUnlock = () => {
-    // Soft-lock play: do not open pause just because the browser refused pointer lock.
-    if (input.soft) return;
-    if (game.state === 'play' && !game.paused && !ui.scr) ui.pause();
-  }; input.onLock = () => ui.resumed();
+  ui.g = game; initTablet(ui, game); initWatch(ui, game); game.onLost = game.gfx.onLost = (m, say) => { if (lost) return; console.warn('[taskforce] graphics lost:', m); lost = game.lost = true; $('#bootT').textContent = say || 'The graphics driver restarted. Your settings are saved.'; $('#boot').hidden = false; $('#boot').classList.remove('gone'); input.on = false; input.unlock(); audio.paused = true; audio.apply(); for (const e of document.body.children) if (e.id !== 'boot') e.inert = true; const b = document.createElement('button'); b.id = 'again'; b.textContent = 'Reload the game'; b.onclick = () => location.reload(); $('#boot .ld').append(b); b.focus(); }; await game.load(progress); ui.attach(game);
+  input.onUnlock = () => ui.pause(); input.onLock = () => ui.resumed();
   const press = () => { audio.start(); audio.music(game.state === 'menu'); }; addEventListener('pointerdown', press, { capture: true }); addEventListener('keydown', press, { capture: true });
   addEventListener('resize', () => game.resize());
   canvas.addEventListener('mousedown', () => { if (game.state === 'play' && !input.locked && !ui.scr) input.lock(); });

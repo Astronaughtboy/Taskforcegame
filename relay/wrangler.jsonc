@@ -1,0 +1,16 @@
+{
+  // Cloudflare settings for the online relay. See docs/CLOUDFLARE.md.
+  "name": "taskforce-relay",
+  "main": "worker.js",
+  "compatibility_date": "2026-10-01",
+  // The exact address the game runs at on OpenGame, once the first preview gives it. Nothing else may connect.
+  // Never put a pattern such as *.opengamesandbox.com here.
+  "vars": { "ALLOW": "" },
+  "durable_objects": {
+    "bindings": [
+      { "name": "ROOMS", "class_name": "Room" },
+      { "name": "LIST", "class_name": "List" }
+    ]
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Room", "List"] }]
+}

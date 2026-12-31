@@ -45,7 +45,7 @@ small{font-size:1rem;font-weight:400}
 .pick button:hover{color:var(--ink)}.pick button[aria-pressed=true]{background:var(--ink);color:var(--on)}
 .fs h3{margin-bottom:.6rem}.fs{min-width:19rem}.fs .d{margin-top:.55rem;min-height:1.7rem;width:0;min-width:100%}
 .opt2{display:flex;flex-wrap:wrap;gap:1.6rem 2.4rem;margin-top:2rem}
-.zones{display:grid;grid-template-columns:repeat(4,1fr);gap:1.1rem}
+.zones{display:grid;grid-template-columns:repeat(5,1fr);gap:1.1rem}
 .zones button{position:relative;background:var(--card);border-radius:var(--r);overflow:hidden;padding-bottom:.95rem;display:flex;flex-direction:column}
 .zones img{display:block;width:100%;height:auto;aspect-ratio:16/9;object-fit:cover;opacity:.72;transition:opacity .16s}
 .zones button:hover img,.zones [aria-pressed=true] img{opacity:1}

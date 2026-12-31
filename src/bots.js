@@ -98,7 +98,7 @@ export class Brain {
   scrounge() {
     const g = this.g, a = this.a; if (this.pick) { const l = this.pick; if (!l.item || g.time > this.pickT || this.noPath > 0) { if (l.item) (this.shun ||= new Map()).set(l, g.time + 60); this.pick = null; this.goal = null; return false; } if (dist2(a.x, a.z, l.x, l.z) < 2.9) { this.pick = null; this.goal = null; this.hold = 0; a.start('loot', 0.6); g.giveLoot(a, l, (it) => this.pocket(it)); return false; } this.go(l.x, l.z, 0.9); return true; }
     if (g.time < (this.pickN || 0)) return false; this.pickN = g.time + 2.5 + R() * 2; let best = null, bs = 225; for (const l of g.match.loot) { const it = l.item; if (!it || !(it.k === 'pack' || it.k === 'cash' || (it.k === 'plate' && a.armor < 40)) || it.f === a.team || Math.abs(l.y - a.y) > 1.6 || this.shun?.get(l) > g.time) continue; const q = dist2(l.x, l.z, a.x, a.z); if (q < bs) { bs = q; best = l; } }
-    if (!best) return false; for (const o of g.actors) if (o && o.human && o.alive && (typeof g.ally==="function"&&g.ally(o, a)) && dist2(o.x, o.z, best.x, best.z) < 196) return false; this.pick = best; this.pickT = g.time + 9; return this.scrounge();
+    if (!best) return false; for (const o of g.actors) if (o && o.human && o.alive && g.ally(o, a) && dist2(o.x, o.z, best.x, best.z) < 196) return false; this.pick = best; this.pickT = g.time + 9; return this.scrounge();
   }
   pocket(it) { const a = this.a; if (it.k === 'pack') for (const q of it.items || []) this.pocket(q); else if (it.k === 'plate') a.armor = Math.min(60, a.armor + 30); else if (it.k === 'med' && a.hp < 75) this.g.heal(a); return null; }
   /** Occupy an area: travel there, then move between covered positions. */

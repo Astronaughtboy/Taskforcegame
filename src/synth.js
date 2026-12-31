@@ -34,6 +34,11 @@ export function* synth(o) {
   yield;
   set('i_dirt', ...three(1100, 34)); set('i_snow', ...three(1700, 28)); set('i_stone', ...three(3600, 55)); set('i_wood', ...three(1300, 42, 260)); set('i_metal', ...three(3400, 46, 1150)); set('flesh', ...three(720, 36));
   yield;
+  // A spent case landing: brass rings high and bright, a plastic hull only clacks.
+  const brass = (f) => { const d = buf(0.22); add(d, tone(0.2, f, f * 0.995, ex(26)), 0.55); add(d, tone(0.16, f * 1.51, f * 1.5, ex(36)), 0.3); add(d, tone(0.1, f * 2.32, f * 2.3, ex(48)), 0.16); add(d, hp(noise(0.008, r, ex(500)), 3000), 0.3); return norm(d, 0.45); };
+  set('brass', brass(4100), brass(4700), brass(5300));
+  const hull = (f) => { const d = buf(0.14); add(d, lp(noise(0.05, r, ex(120)), f, f * 0.5), 1.2); add(d, tone(0.07, f * 0.33, f * 0.3, ex(60)), 0.4); return norm(d, 0.45); };
+  set('hull', hull(1900), hull(2400));
   const click = (parts) => { const d = buf(0.36); for (const [at, f, g2] of parts) { add(d, hp(lp(noise(0.05, r, ex(95)), f), 240), g2, at); add(d, tone(0.045, f * 0.42, f * 0.32, ex(75)), g2 * 0.3, at); } return norm(d, 0.55); };
   yield;
   set('magout', click([[0, 2300, 0.9], [0.09, 1500, 0.5]])); set('magin', click([[0, 1500, 0.8], [0.07, 2700, 1]])); set('bolt', click([[0, 2500, 0.8], [0.13, 3000, 1]])); set('pump', click([[0, 1700, 0.9], [0.15, 2100, 1]])); set('shell', click([[0, 1900, 0.8]])); set('dry', click([[0, 3100, 0.6]])); set('swap', click([[0, 1200, 0.5], [0.1, 1700, 0.4]])); set('pin', click([[0, 3600, 0.6], [0.07, 3100, 0.4]])); set('clink', click([[0, 2700, 1], [0.05, 2200, 0.3]]));

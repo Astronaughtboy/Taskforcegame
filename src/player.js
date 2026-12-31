@@ -238,8 +238,8 @@ export class Player {
     if (this.recP > 0 && dy > 0) this.recP = Math.max(0, this.recP - dy); // pulling down cancels the climb instead of overshooting
   }
   update(dt) {
-    const a = this.a, i = this.i, g = this.g, inv = this.inv; this.prompt = null; if (!a || !a.alive || !inv || !i || !g) return; const w = this.wep, slot = this.slot, free = !!(i && i.on) && !(g.remotes && g.remotes.on) && !(this.spawnIntro && (g.countdown > 0)) && !(g.ui.modal && ['pause','settings','how','kit','char','custom'].includes(g.ui.scr)), down = a.downT > 0; this.body(dt);
-    if (free && g.ui.shopOpen && g.ui.page !== 'k') { g.ui.shopMouse(i.dx, i.dy, i.mbHit[0]); i.dx = i.dy = 0; i.mb.fill(false); i.mbHit.fill(false); this.fireBuf = this.burstLeft = 0; } // the mouse belongs to the shop if (down && a.stance !== 2 && a.veh < 0) { this.cancel(); a.stance = 2; this.dip(0.16); this.shake = 0.03; } if (down && free && a.veh < 0 && i.pressed('heal') && !this.busy) { const k = bestMed(a, inv); if (k) this.treat(k); }
+    const a = this.a, i = this.i, g = this.g, inv = this.inv; this.prompt = null; if (!a.alive || !inv) return; const w = this.wep, slot = this.slot, free = i.on && !g.ui.modal && !this.spawnIntro && !g.remotes.on, down = a.downT > 0; this.body(dt);
+    if (free && g.ui.shopOnTab() && g.ui.page !== 'k') { g.ui.shopMouse(i.dx, i.dy, i.mbHit[0]); i.dx = i.dy = 0; i.mb.fill(false); i.mbHit.fill(false); this.fireBuf = this.burstLeft = 0; } // the mouse belongs to the shop if (down && a.stance !== 2 && a.veh < 0) { this.cancel(); a.stance = 2; this.dip(0.16); this.shake = 0.03; } if (down && free && a.veh < 0 && i.pressed('heal') && !this.busy) { const k = bestMed(a, inv); if (k) this.treat(k); }
     this.looking = false; if (free) this.look(); this.zoomKey = free && this.held('zoom', this.s.zoomMode, i.key('zoom') || i.mb[1] || i.mbHit[1]) && !a.sprint; this.hidT -= dt; if (this.hidT <= 0) { this.hidT = 0.15; this.hid = g.world.hidden(a.x, a.y + EYE[a.stance], a.z); }
     const riding = a.veh >= 0; if (riding && !g.fleet.ride(this, dt, free)) { this.unready(); this.rdy.press = false; this.rdy.was = !!i.mb[2]; this.lean = 0; this.hid = false; return; } if (riding) this.hid = false;
     // ---- stance and movement
@@ -284,7 +284,7 @@ export class Player {
       } else this.fireBuf -= dt;
       const trig = (mode === 'auto' && i.mb[0]) || (mode === 'burst' && this.burstLeft > 0) || this.fireBuf > 0;
       if (trig && this.busy?.kind === 'reload' && slot.mag > 0 && w.tube) this.cancel();
-      if (typeof g.ui.shopOnTab === "function" && g.ui.shopOnTab()) { this.fireBuf = this.burstLeft = 0; } // both eyes are on the tablet
+      if (g.ui.shopOnTab()) { this.fireBuf = this.burstLeft = 0; } // both eyes are on the tablet
       else if (w.melee) { const cut = i.mb[0] || this.fireBuf > 0; if ((cut || i.mb[2] || i.mbHit[2]) && this.next <= 0 && !this.cut && !this.busy && this.raise >= 0.9 && this.swapTo < 0) { if (riding) this.swap(0); else this.strike(!cut); } }
       else if (trig && this.next <= 0 && !this.busy && this.raise >= 0.95 && this.swapTo < 0 && !sprint && this.ready >= READY) {
         if (slot.mag > 0) {
@@ -398,17 +398,16 @@ export class Player {
   view(dt, aspect) {
     const V = this.vm; if (V.arms && V.arms.l.m.parent === V.rig) { V.gun.add(V.arms.l.m); V.arms.l.m.scale.setScalar(1); } // back to the weapon after the glasses
     if (V.glasses) V.glasses.visible = false; if (this.tabHand) { V.gun.add(V.hl, V.sl); this.tabHand = false; } this.viewWeapon(dt, aspect); if (this.slot) { const S = this.g.ui.s, real = V.real.get(this.slot.w)?.e, held = real?.g.visible ? real : V.w[this.slot.w]; /* the scanned gun when it is the one shown */ if (held) held.fit = V.fit; if (dressGun(held, S.gunCamo, WEAPONS[this.slot.w].melee ? 0 : S.wrap, V.mat, WEAPONS[this.slot.w].modes?.[0]?.scope ? 0.075 : 0.065, V)) V.grown = true; } if (this.spawnIntro && this.inv && this.a?.veh < 0) this.donGlasses();
-    try { this.tablet(aspect); } catch (e) { if (!(this._tabErr = (this._tabErr || 0) + 1) || this._tabErr < 3) console.warn("[taskforce] tablet", e); }
+    this.tablet(aspect);
   }
   /** The tablet on the chest: there when you look down, and up in your left hand while the pause menu is on it. */
   tablet(aspect) {
     const V = this.vm, a = this.a, ui = this.g.ui, now = performance.now(), step = Math.min(0.05, (now - (this.tabT || now)) / 1000); this.tabT = now; // the clock of the page: the match stands still while paused
-    const pausedTab = !!(ui && (ui.scr === 'pause' || ui.scr === 'settings' || ui.scr === 'how' || ui.scr === 'kit' || ui.scr === 'char' || ui.scr === 'custom') && (this.g.paused || ui.modal));
-    const can = !!a?.alive && a.veh < 0 && (!!this.inv || pausedTab), want = can && (pausedTab || (typeof ui.onTablet === "function" && ui.onTablet()) || (typeof ui.shopOnTab === "function" && ui.shopOnTab()) || (typeof this.g.defusing === "function" && this.g.defusing()));
+    const can = !!a?.alive && a.veh < 0 && !!this.inv, want = can && (ui.onTablet() || ui.shopOnTab() || this.g.defusing());
     this.tab = !can ? 0 : ui.s.reduced ? (want ? 1 : 0) : Math.max(0, Math.min(1, (this.tab || 0) + (want ? step / 0.75 : -step / 0.5)));
     const k = this.tab, onChest = can && a.stance < 2 && a.pitch < -0.55 && this.ads < 0.1, show = k > 0 || onChest;
     if (V.tablet && V.tablet.userData.mat !== V.mat) { V.tablet.removeFromParent(); V.tablet = null; }
-    if (!show) { if (V.tablet) V.tablet.visible = false; typeof ui.tabletAt === "function" && ui.tabletAt(null, 0); return; }
+    if (!show) { if (V.tablet) V.tablet.visible = false; ui.tabletAt(null, 0); return; }
     if (!V.tablet) { V.tablet = makeTablet(V.mat); V.tablet.userData.mat = V.mat; V.scene.add(V.tablet); V.grown = true; }
     const c = this.cam, e = smooth(0, 0.3, k);
     if (k > 0) { // the head tips down to it; where the gun points is left alone
@@ -420,7 +419,7 @@ export class Player {
       if (V.arms) { V.rig.add(V.arms.l.m); V.rig.updateMatrixWorld(true); this.handTo(V.arms, V.tablet, k); V.arms.l.m.visible = true; V.hl.visible = V.hlp.visible = V.sl.visible = false; }
       else { V.gun.visible = false; V.rig.add(V.hl, V.sl); this.tabHand = true; V.hl.visible = V.sl.visible = true; this.plainHand(V); }
     }
-    const el = this.g.canvas; typeof ui.tabletAt === "function" && ui.tabletAt(k > 0 ? screenCorners(V.tablet, V.cam, el.clientWidth, el.clientHeight) : null, smooth(0.82, 1, k));
+    const el = this.g.canvas; ui.tabletAt(k > 0 ? screenCorners(V.tablet, V.cam, el.clientWidth, el.clientHeight) : null, smooth(0.82, 1, k));
   }
   /** The arm and the hand live in the rig, which sits on the camera: they are placed in its space. */
   handTo(arms, tab, k) {

@@ -26,13 +26,27 @@ export class Fx {
     const bg = new THREE.PlaneGeometry(1, 1); this.bI = new THREE.InstancedBufferAttribute(new Float32Array(DB * 4), 4).setUsage(THREE.DynamicDrawUsage); bg.setAttribute('iInfo', this.bI); this.bm = new THREE.InstancedMesh(bg, decalMat(), DB); this.bm.count = 0; this.bm.frustumCulled = false; this.bm.renderOrder = 1; scene.add(this.bm);
     // debris: small boxes that tumble and settle
     { const N = this.dropN = 5000, g = new THREE.InstancedBufferGeometry(), ip = new Float32Array(N * 4); for (let i = 0; i < ip.length; i++) ip[i] = R(); g.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 3)); g.setIndex([0, 1, 2, 0, 2, 3]); g.setAttribute('iP', new THREE.InstancedBufferAttribute(ip, 4)); this.fg = g; this.falling = 0; this.fall = new THREE.Mesh(g, fallMat()); this.fall.frustumCulled = false; this.fall.renderOrder = 7; this.fall.visible = false; scene.add(this.fall); }
+    // Spent brass casings use a small instanced cylinder mesh and remain where they land.
+    this.casingN = 256; this.casings = Array.from({ length: this.casingN }, () => ({ active: false, settled: false, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, rx: 0, ry: 0, rz: 0, life: 0 }));
+    this.casingMesh = new THREE.InstancedMesh(
+      new THREE.CylinderGeometry(0.008, 0.008, 0.042, 12, 1, false),
+      new THREE.MeshStandardMaterial({ color: 0xb58a42, metalness: 0.78, roughness: 0.28 }),
+      this.casingN
+    );
+    this.casingMesh.count = 0; this.casingMesh.frustumCulled = false; this.casingMesh.renderOrder = 4; scene.add(this.casingMesh);
+    this.casingHead = 0;
     this.lights = [0, 0, 0].map(() => ({ t: 0, d: 1, k: 0 })); this.smokes = [];
   }
   emit(x, y, z, vx, vy, vz, life, size, grow, grav, drag, r, g, b, a, tile, em) { const i = this.head * 20, p = this.p; this.head = (this.head + 1) % PN; p[i] = x; p[i + 1] = y; p[i + 2] = z; p[i + 3] = vx; p[i + 4] = vy; p[i + 5] = vz; p[i + 6] = life; p[i + 7] = life; p[i + 8] = size; p[i + 9] = grow; p[i + 10] = grav; p[i + 11] = drag; p[i + 12] = r; p[i + 13] = g; p[i + 14] = b; p[i + 15] = a; p[i + 16] = R() * 6.28; p[i + 17] = (R() - 0.5) * 1.4; p[i + 18] = tile; p[i + 19] = em; }
   light(x, y, z, r, g, b, rad, dur) { let k = 0; for (let i = 1; i < 3; i++) if (this.lights[i].t < this.lights[k].t) k = i; const l = this.lights[k]; l.t = l.d = dur; U.uPL.value[k].set(x, y, z, rad); l.r = r; l.g = g; l.b = b; }
   muzzle(x, y, z, dx, dy, dz, big = 1, fp = false) { this.light(x, y, z, 5 * big, 3.3 * big, 1.6 * big, 8, 0.05); if (!fp) { this.emit(x + dx * 0.1, y + dy * 0.1, z + dz * 0.1, 0, 0, 0, 0.045, 0.42 * big, 0, 0, 0, 1, 0.75, 0.4, 0.9, 2, 1); } this.emit(x + dx * 0.25, y + dy * 0.25, z + dz * 0.25, dx * 2.2 + (R() - 0.5), dy * 2 + 0.4, dz * 2.2 + (R() - 0.5), 0.6, 0.14, 1.1, -0.2, 3, 0.6, 0.6, 0.6, fp ? 0.05 : 0.13, 0, 0); }
-  /** A spent casing kicked out to the side of the weapon. */
-  casing(x, y, z, rx, ry, rz) { this.emit(x, y, z, rx * 2.2 + (R() - 0.5) * 0.6, 1.6 + ry + R() * 0.6, rz * 2.2 + (R() - 0.5) * 0.6, 0.7, 0.04, 0, 9.8, 0, 0.85, 0.6, 0.25, 1, 3, 0); }
+  /** A brass casing that tumbles, bounces once or twice, then stays on the ground. */
+  casing(x, y, z, rx, ry, rz) {
+    const c = this.casings[this.casingHead++ % this.casingN];
+    c.active = true; c.settled = false; c.x = x; c.y = y; c.z = z; c.life = 0;
+    c.vx = rx * 2.2 + (R() - 0.5) * 0.6; c.vy = 1.6 + ry + R() * 0.6; c.vz = rz * 2.2 + (R() - 0.5) * 0.6;
+    c.rx = R() * 6.28; c.ry = R() * 6.28; c.rz = R() * 6.28;
+  }
   /** K: calibre. mark: what to leave a mark on, or null when the hole is already cut. */
   impact(x, y, z, nx, ny, nz, layer, K, mark = true) {
     const s = SURF[layer] || SURF[0], d = s.dust, n = (2.4 + K.hole * 130) * this.scale; for (let i = 0; i < n; i++) this.emit(x + nx * 0.05, y + ny * 0.05, z + nz * 0.05, nx * (1 + R() * 2.4) + (R() - 0.5) * 1.3, ny * (1 + R() * 2.4) + R() * 1.1, nz * (1 + R() * 2.4) + (R() - 0.5) * 1.3, 0.45 + R() * 0.6, 0.1 + R() * 0.1, 0.9, 0.6, 3.4, d[0], d[1], d[2], 0.42, 0, 0);
@@ -71,6 +85,29 @@ export class Fx {
       const o = n * 4; P[o] = p[i]; P[o + 1] = p[i + 1]; P[o + 2] = p[i + 2]; P[o + 3] = p[i + 8] + p[i + 9] * (1 - (1 - t) * (1 - t)); C[o] = p[i + 12]; C[o + 1] = p[i + 13]; C[o + 2] = p[i + 14]; C[o + 3] = p[i + 15] * (p[i + 18] === 3 ? Math.min(1, (1 - t) * 4) : Math.min(t * 12, 1) * (1 - t)); X[o] = p[i + 16]; X[o + 1] = p[i + 18]; X[o + 2] = p[i + 19]; n++;
     }
     this.pg.instanceCount = n; this.pm.visible = n > 0; if (n) for (const a of [this.iP, this.iC, this.iX]) { a.clearUpdateRanges(); a.addUpdateRange(0, n * 4); a.needsUpdate = true; }
+    // Update the casing pool separately from short-lived particles. Settled casings remain in place.
+    let cn = 0;
+    for (const c of this.casings) {
+      if (!c.active) continue;
+      if (!c.settled) {
+        c.life += dt; c.vy -= 9.8 * dt;
+        c.x += c.vx * dt; c.y += c.vy * dt; c.z += c.vz * dt;
+        c.rx += 8.5 * dt; c.ry += 5.2 * dt; c.rz += 7.1 * dt;
+        const floor = this.t.height(c.x, c.z) + 0.022;
+        if (c.y <= floor) {
+          c.y = floor;
+          if (Math.abs(c.vy) > 0.65 && c.life < 1.1) c.vy = Math.abs(c.vy) * 0.22;
+          else c.vy = 0;
+          c.vx *= 0.48; c.vz *= 0.48;
+          if (Math.hypot(c.vx, c.vz) < 0.12 && Math.abs(c.vy) < 0.12) c.settled = true;
+        }
+        if (c.life > 2.5) c.settled = true;
+      }
+      _p.set(c.x, c.y, c.z); _q.setFromEuler(new THREE.Euler(c.rx, c.ry, c.rz));
+      this.casingMesh.setMatrixAt(cn++, _m.compose(_p, _q, _s.set(1, 1, 1)));
+    }
+    this.casingMesh.count = cn; this.casingMesh.visible = cn > 0;
+    if (cn) this.casingMesh.instanceMatrix.needsUpdate = true;
     this.tg.instanceCount = this.tn; this.tm.visible = this.tn > 0; if (this.tn) { this.tA.needsUpdate = this.tB.needsUpdate = true; } this.tn = 0; this.fall.visible = this.falling > 0.02; this.fg.instanceCount = Math.ceil(this.dropN * this.scale * Math.min(1, this.falling) * (U.uMix.value > 0.5 ? 1 : 0.7)); this.count = n;
   }
 }

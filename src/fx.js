@@ -28,7 +28,18 @@ export class Fx {
     { const N = this.dropN = 5000, g = new THREE.InstancedBufferGeometry(), ip = new Float32Array(N * 4); for (let i = 0; i < ip.length; i++) ip[i] = R(); g.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 3)); g.setIndex([0, 1, 2, 0, 2, 3]); g.setAttribute('iP', new THREE.InstancedBufferAttribute(ip, 4)); this.fg = g; this.falling = 0; this.fall = new THREE.Mesh(g, fallMat()); this.fall.frustumCulled = false; this.fall.renderOrder = 7; this.fall.visible = false; scene.add(this.fall); }
     // Spent brass casings use a small instanced cylinder mesh and remain where they land.
     this.casingN = 256; this.casings = Array.from({ length: this.casingN }, () => ({ active: false, settled: false, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, rx: 0, ry: 0, rz: 0, sx: 1, sy: 1, sz: 1, life: 0 }));
-    const casingGeo = new THREE.CylinderGeometry(0.008, 0.008, 0.042, 12, 1, false);
+    // Lathed cartridge silhouette with a distinct base rim and gently tapered shoulder.
+    // This is a visual prop only; weapon-specific dimensions are applied per instance.
+    const casingGeo = new THREE.LatheGeometry([
+      new THREE.Vector2(0.0052, -0.021),
+      new THREE.Vector2(0.0065, -0.020),
+      new THREE.Vector2(0.0065, -0.0175),
+      new THREE.Vector2(0.0060, -0.016),
+      new THREE.Vector2(0.0058, 0.010),
+      new THREE.Vector2(0.0054, 0.016),
+      new THREE.Vector2(0.0038, 0.020),
+      new THREE.Vector2(0.0038, 0.021)
+    ], 16);
     const casingColour = new Float32Array(casingGeo.attributes.position.count * 3);
     const casingType = new Float32Array(casingGeo.attributes.position.count);
     for (let i = 0; i < casingGeo.attributes.position.count; i++) {
